@@ -1,0 +1,6 @@
+{
+  "name": "MCC Bandhavya Trophy 2026",
+  "description": "ಎಂಸಿಸಿ ಜೂನಿಯರ್ಸ್ ಮನಗೊಂಡನಹಳ್ಳಿ ರವರ ಆಶ್ರಯದಲ್ಲಿ ಪ್ರಥಮ ವರ್ಷದ ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026 (MCC Juniors Managondanahalli presents the 1st Year Bandhavya Trophy 2026). Full registration and owner portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
