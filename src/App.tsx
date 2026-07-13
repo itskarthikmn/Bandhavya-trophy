@@ -1944,7 +1944,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         // Calculate synced players count
                         const teamPlayers = players.filter(p => {
                           const codeNum = parseInt(p.player_code, 10);
-                          return p.payment_status === 'paid' && (team.roster.includes(Number(p.id)) || (!isNaN(codeNum) && team.roster.includes(codeNum)));
+                          return p.payment_status === 'paid' && !isNaN(codeNum) && team.roster.includes(codeNum);
                         });
 
                         const isUserOwned = canEditTeam(team.name);
@@ -2026,7 +2026,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                     // Find players
                     const matchedPlayers = players.filter(p => {
                       const codeNum = parseInt(p.player_code, 10);
-                      return team.roster.includes(Number(p.id)) || (!isNaN(codeNum) && team.roster.includes(codeNum));
+                      return !isNaN(codeNum) && team.roster.includes(codeNum);
                     });
 
                     const isEditableByCurrentUser = canEditTeam(team.name);
@@ -2181,10 +2181,10 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             {!isEditingRoster && (
                               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 font-sans">
                                 {team.roster.map((rosterCode, idx) => {
-                                  // Try to find player in matchedPlayers list (matching either p.id or parseInt(p.player_code, 10))
+                                  // Try to find player in matchedPlayers list (matching parsed p.player_code)
                                   const player = matchedPlayers.find(p => {
                                     const codeNum = parseInt(p.player_code, 10);
-                                    return Number(p.id) === rosterCode || codeNum === rosterCode;
+                                    return codeNum === rosterCode;
                                   });
 
                                   const isPaid = player?.payment_status === 'paid';
@@ -2302,18 +2302,6 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                             Not yet synced from db registry.
                                           </p>
                                         </div>
-
-                                        <div className="border-t border-slate-200 mt-2.5 pt-2 flex justify-center">
-                                          <button 
-                                            onClick={() => {
-                                              setActiveTab('register');
-                                              logSystemMsg(`[🛰️] PROTOCOL_REDIRECT: Route user to signup card for Roster Code #${rosterCode}.`);
-                                            }}
-                                            className="text-[9.5px] text-blue-600 hover:underline font-bold uppercase tracking-wider cursor-pointer"
-                                          >
-                                            Register athlete ➕
-                                          </button>
-                                        </div>
                                       </div>
                                     );
                                   }
@@ -2323,80 +2311,80 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
                             {/* 2. INTERACTIVE SQUAD SQUEEZE ROSTER EDITOR */}
                             {isEditingRoster && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 font-sans">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 font-mono">
                                 {team.roster.map((rosterCode, idx) => {
                                   // Find current player in matchedPlayers list
                                   const player = matchedPlayers.find(p => {
                                     const codeNum = parseInt(p.player_code, 10);
-                                    return Number(p.id) === rosterCode || codeNum === rosterCode;
+                                    return codeNum === rosterCode;
                                   });
 
                                   return (
                                     <div 
                                       key={`edit-${rosterCode}-${idx}`}
-                                      className="bg-white border-2 border-dashed border-blue-500 rounded-2xl p-4 shadow-sm relative flex flex-col justify-between group/card hover:border-solid hover:shadow-md transition-all animate-fade-in"
+                                      className="bg-slate-950 border-2 border-[#ff007f] p-4 relative flex flex-col justify-between shadow-[3px_3px_0px_#00f0ff] hover:shadow-[5px_5px_0px_#00f0ff] transition-all duration-150 rounded-none"
                                     >
                                       {/* Slots are fixed to exactly 10 players */}
                                       
                                       <div className="space-y-3">
-                                        <div className="text-[9px] font-mono bg-blue-50 text-blue-800 py-1 px-2 rounded font-bold tracking-wider flex justify-between items-center pr-10">
-                                          <span>SLOT #{idx + 1}</span>
-                                          <span>VAL: {rosterCode || "EMPTY"}</span>
+                                        <div className="text-[9px] font-mono bg-[#ff007f] text-black py-1 px-2 font-black tracking-widest flex justify-between items-center">
+                                          <span>SLOT_SYS_#{idx + 1}</span>
+                                          <span>ADDR: {rosterCode || "EMPTY_NODE"}</span>
                                         </div>
-
+ 
                                         {/* Player Display Preview */}
-                                        <div className="flex items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-100 min-h-[64px]">
+                                        <div className="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 min-h-[64px]">
                                           {player ? (
                                             <>
                                               <img 
                                                 src={player.photo_url} 
                                                 alt={player.name}
-                                                className="w-10 h-10 object-cover border border-slate-200 shadow-xs rounded-lg animate-fade-in"
+                                                className="w-10 h-10 object-cover border border-[#00f0ff] shadow-[1px_1px_0px_#ff007f] rounded-none"
                                               />
                                               <div className="text-left leading-tight">
-                                                <h5 className="font-extrabold text-[11px] text-slate-800 uppercase line-clamp-1">
+                                                <h5 className="font-black text-[11px] text-white uppercase line-clamp-1">
                                                   {player.name}
                                                 </h5>
-                                                <span className="text-[9px] text-slate-500 font-medium block">
-                                                  {player.role || "No Role"} • {player.village}
+                                                <span className="text-[9px] text-slate-400 font-mono block">
+                                                  {player.role || "NO_ROLE"} • {player.village.toUpperCase()}
                                                 </span>
-                                                <span className={`text-[8px] font-black uppercase font-mono tracking-widest ${player.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-500'}`}>
-                                                  {player.payment_status === 'paid' ? "● VERIFIED" : "● UNPAID"}
+                                                <span className={`text-[8px] font-black uppercase font-mono tracking-widest ${player.payment_status === 'paid' ? 'text-[#00f0ff]' : 'text-[#ff007f]'}`}>
+                                                  {player.payment_status === 'paid' ? "● VERIFIED_SYS" : "● UNPAID_SEC"}
                                                 </span>
                                               </div>
                                             </>
                                           ) : (
                                             <>
-                                              <div className="w-10 h-10 rounded-lg bg-slate-200 flex items-center justify-center text-slate-400 text-lg">
-                                                👤
+                                              <div className="w-10 h-10 bg-slate-900 border border-[#ff007f] flex items-center justify-center text-[#ff007f] text-sm font-bold font-mono">
+                                                [?]
                                               </div>
                                               <div className="text-left leading-tight">
-                                                <h5 className="font-black text-[11px] text-slate-400 uppercase italic">
-                                                  Unassigned Slot
+                                                <h5 className="font-black text-[11px] text-slate-500 uppercase italic">
+                                                  SYS_EMPTY_SLOT
                                                 </h5>
-                                                <span className="text-[9px] text-slate-400 font-medium block">
-                                                  No candidate drafted
+                                                <span className="text-[9px] text-slate-500 font-mono block">
+                                                  AWAITING_DRAFT_ALLOCATION
                                                 </span>
                                               </div>
                                             </>
                                           )}
                                         </div>
-
+ 
                                         {/* Dropdown Player Select */}
                                         <div className="space-y-1">
-                                          <label className="text-[8.5px] font-bold text-slate-400 uppercase font-mono">DRAFT ASSIGNMENT:</label>
+                                          <label className="text-[8.5px] font-black text-[#00f0ff] uppercase font-mono tracking-widest">DRAFT_ASSIGNMENT_PROTOCOL:</label>
                                           <select
                                             value={player ? player.id : ""}
                                             onChange={e => {
                                               const val = e.target.value;
                                               handleUpdateSlot(team.name, idx, val ? Number(val) : null);
                                             }}
-                                            className="w-full border border-slate-200 rounded-xl p-2 bg-slate-50 text-xs font-sans text-slate-800 focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all cursor-pointer"
+                                            className="w-full bg-slate-900 text-[#00f0ff] border border-[#00f0ff] focus:border-[#ff007f] focus:ring-1 focus:ring-[#ff007f] font-mono text-xs rounded-none p-2 cursor-pointer uppercase tracking-tight"
                                           >
-                                            <option value="">🚫 LEAVE SLOT EMPTY (RELEASE)</option>
+                                            <option value="" className="bg-slate-950 text-slate-400">🚫 DISCONNECT SLOT (RELEASE_SYSTEM)</option>
                                             
                                             {/* Unassigned Paid Players */}
-                                            <optgroup label="✨ UNASSIGNED PAID PLAYERS">
+                                            <optgroup label="✨ UNASSIGNED_ACTIVE_NODES" className="bg-slate-950 text-emerald-400 font-bold">
                                               {players
                                                 .filter(p => p.payment_status === 'paid')
                                                 .filter(p => {
@@ -2405,20 +2393,20 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                                   // Find if assigned to any team roster
                                                   const isAssigned = teamsData.some(t => {
                                                     const codeNum = parseInt(p.player_code, 10);
-                                                    return t.roster.includes(p.id) || (!isNaN(codeNum) && t.roster.includes(codeNum));
+                                                    return !isNaN(codeNum) && t.roster.includes(codeNum);
                                                   });
                                                   return !isAssigned;
                                                 })
                                                 .map(p => (
-                                                  <option key={p.id} value={p.id}>
-                                                    {p.name} ({p.role || "N/A"}) - {p.village} (CODE #{p.player_code})
+                                                  <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+                                                    SYS_{p.player_code} // {p.name.toUpperCase()} [{p.role?.toUpperCase() || "N/A"}] - {p.village.toUpperCase()}
                                                   </option>
                                                 ))
                                               }
                                             </optgroup>
-
+ 
                                             {/* All Other Registered Players */}
-                                            <optgroup label="👥 ALL REGISTERED REGISTER/DRAFT DIRECTORY">
+                                            <optgroup label="👥 DIRECTORY::ALL_DRAFT_NODES" className="bg-slate-950 text-blue-400 font-bold">
                                               {players
                                                 .filter(p => {
                                                   // Exclude already selected
@@ -2427,13 +2415,13 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                                 })
                                                 .map(p => {
                                                   const codeNum = parseInt(p.player_code, 10);
-                                                  const alreadyAssignedTeam = teamsData.find(t => 
-                                                    t.roster.includes(p.id) || (!isNaN(codeNum) && t.roster.includes(codeNum))
-                                                  );
-                                                  const labelPrefix = alreadyAssignedTeam ? `[${alreadyAssignedTeam.name}] ` : "";
+                                                  const alreadyAssignedTeam = teamsData.find(t => {
+                                                    return !isNaN(codeNum) && t.roster.includes(codeNum);
+                                                  });
+                                                  const labelPrefix = alreadyAssignedTeam ? `[${alreadyAssignedTeam.name.toUpperCase()}] ` : "";
                                                   return (
-                                                    <option key={p.id} value={p.id}>
-                                                      {labelPrefix}{p.name} ({p.role || "N/A"}) - {p.payment_status.toUpperCase()}
+                                                    <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+                                                      {labelPrefix}{p.name.toUpperCase()} // STATUS:{p.payment_status.toUpperCase()}
                                                     </option>
                                                   );
                                                 })
@@ -2445,8 +2433,6 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                     </div>
                                   );
                                 })}
-
-                                {/* Roster length is locked at exactly 10 player slots */}
                               </div>
                             )}
                           </div>
@@ -2457,7 +2443,6 @@ ${JSON.stringify(webhookPayload, null, 2)}
                 )}
               </div>
             )}
-
             {/* VIEW 3: PLAYER REGISTRATION */}
             {activeTab === 'register' && (
               <div className="space-y-6 animate-fade-in">
