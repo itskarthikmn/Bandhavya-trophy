@@ -23,7 +23,8 @@ import {
   Clipboard, 
   Landmark,
   Check,
-  Edit3
+  Edit3,
+  Instagram
 } from 'lucide-react';
 
 // ==============================================================================
@@ -139,26 +140,86 @@ const DEFAULT_PLAYERS: Player[] = [
     role: "Bowler"
   },
   {
-    id: 4,
-    player_code: "004",
-    name: "ಮಂಜುನಾಥ್ ಕೆ. (Manjunath K.)",
-    age: 27,
-    village: "Managondanahalli",
-    phone: "9123456780",
-    aadhaar: "987654321098",
-    jersey_size: "2XL",
-    photo_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
-    payment_status: "failed",
-    razorpay_order_id: "order_FLOP3142981",
+    id: 78,
+    player_code: "007",
+    name: "ಮಂಜುನಾಥ್ (Manjunath)",
+    age: 25,
+    village: "ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್",
+    phone: "9111122222",
+    aadhaar: "111122223333",
+    jersey_size: "XL",
+    photo_url: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200",
+    payment_status: "paid",
+    razorpay_order_id: "order_MANJ007",
     created_at: new Date().toISOString(),
-    role: "Wicket Keeper"
+    role: "Allrounder"
+  },
+  {
+    id: 1361,
+    player_code: "078",
+    name: "Naveen",
+    age: 24,
+    village: "P Square Titans",
+    phone: "9222233333",
+    aadhaar: "222233334444",
+    jersey_size: "L",
+    photo_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200",
+    payment_status: "paid",
+    razorpay_order_id: "order_NAV078",
+    created_at: new Date().toISOString(),
+    role: "Batsman"
+  },
+  {
+    id: 237,
+    player_code: "019",
+    name: "MURULI CG",
+    age: 26,
+    village: "NDC",
+    phone: "9333344444",
+    aadhaar: "333344445555",
+    jersey_size: "XL",
+    photo_url: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=200",
+    payment_status: "paid",
+    razorpay_order_id: "order_MUR019",
+    created_at: new Date().toISOString(),
+    role: "Bowler"
+  },
+  {
+    id: 19,
+    player_code: "006",
+    name: "Sharath shetty",
+    age: 25,
+    village: "Royal mirage",
+    phone: "9444455555",
+    aadhaar: "444455556666",
+    jersey_size: "M",
+    photo_url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=200",
+    payment_status: "paid",
+    razorpay_order_id: "order_SHA006",
+    created_at: new Date().toISOString(),
+    role: "Allrounder"
+  },
+  {
+    id: 7,
+    player_code: "004",
+    name: "Punith.N",
+    age: 23,
+    village: "ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್",
+    phone: "9555566666",
+    aadhaar: "555566667777",
+    jersey_size: "L",
+    photo_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
+    payment_status: "paid",
+    razorpay_order_id: "order_PUN004",
+    created_at: new Date().toISOString(),
+    role: "Batsman"
   }
 ];
 
 const ADMIN_PASS = "mcc@2468";
 
 // ==============================================================================
-// TEAMS & ROSTERS CONFIGURATION
+// TEAMS CONFIGURATION
 // ==============================================================================
 interface TeamConfig {
   name: string;
@@ -346,21 +407,33 @@ export default function App() {
   };
 
   const handleUpdateSlot = (teamName: string, slotIndex: number, newPlayerId: number | null) => {
+    let rosterValue = 0;
+    if (newPlayerId !== null) {
+      const foundPlayer = players.find(p => Number(p.id) === newPlayerId);
+      if (foundPlayer) {
+        const parsedCode = parseInt(foundPlayer.player_code, 10);
+        if (!isNaN(parsedCode) && parsedCode !== 0) {
+          rosterValue = parsedCode;
+        } else {
+          // If the player does not have a valid numeric code yet, fall back to using their ID as negative number
+          rosterValue = -foundPlayer.id;
+        }
+      } else {
+        rosterValue = newPlayerId;
+      }
+    }
+
     const updatedTeams = teamsData.map(t => {
       if (t.name === teamName) {
         const newRoster = [...t.roster];
-        if (newPlayerId === null) {
-          newRoster[slotIndex] = 0;
-        } else {
-          newRoster[slotIndex] = newPlayerId;
-        }
+        newRoster[slotIndex] = rosterValue;
         return { ...t, roster: newRoster };
       }
       return t;
     });
     setTeamsData(updatedTeams);
     localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
-    logSystemMsg(`[🛰️] SQUAD_UPDATE: Roster slot updated successfully.`);
+    logSystemMsg(`[🛰️] SQUAD_UPDATE: Roster slot updated to Code #${String(rosterValue).padStart(3, '0')} successfully.`);
   };
 
   const handleAddRosterSlot = (teamName: string) => {
@@ -385,7 +458,7 @@ export default function App() {
     });
     setTeamsData(updatedTeams);
     localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
-    logSystemMsg(`[🛰️] SLOT_REMOVED: Roster slot de-allocated.`);
+    logSystemMsg(`[🛰️] SLOT_REMOVED: Player slot de-allocated.`);
   };
 
   const handleUpdateTeamIdentity = (
@@ -408,8 +481,203 @@ export default function App() {
       return t;
     });
     setTeamsData(updatedTeams);
-    localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
+    localStorage.setItem("mcc_teams_players", JSON.stringify(updatedTeams));
     logSystemMsg(`[🛰️] IDENTITY_UPDATE: Team identity updated successfully.`);
+  };
+
+  const handleDownloadRostersCSV = () => {
+    let csvContent = "\ufeffTeam Name,Owner Name,Slot Number,Player Code,Player Name,Role,Village,Phone,Payment Status\n";
+
+    teamsData.forEach(team => {
+      const teamOwner = owners.find(o => 
+        o.team_name.toLowerCase().trim() === team.name.toLowerCase().trim() ||
+        team.name.toLowerCase().trim().includes(o.team_name.toLowerCase().trim()) ||
+        o.team_name.toLowerCase().trim().includes(team.name.toLowerCase().trim())
+      );
+      const ownerName = teamOwner ? teamOwner.name : "N/A";
+
+      team.roster.forEach((rosterCode, idx) => {
+        const slotNum = idx + 1;
+        const player = players.find(p => {
+          if (rosterCode < 0) {
+            return p.id === -rosterCode;
+          }
+          const codeNum = parseInt(p.player_code, 10);
+          return codeNum === rosterCode;
+        });
+
+        const playerCode = player ? player.player_code : (rosterCode ? String(rosterCode).padStart(3, '0') : "N/A");
+        const playerName = player ? player.name : (rosterCode ? "Awaiting Sync" : "Empty Slot");
+        const playerRole = player ? (player.role || "N/A") : "N/A";
+        const playerVillage = player ? player.village : "N/A";
+        const playerPhone = player ? player.phone : "N/A";
+        const paymentStatus = player ? player.payment_status.toUpperCase() : "N/A";
+
+        const cleanCsvField = (field: string) => {
+          if (!field) return "";
+          return `"${field.replace(/"/g, '""')}"`;
+        };
+
+        csvContent += `${cleanCsvField(team.name)},${cleanCsvField(ownerName)},${slotNum},${cleanCsvField(playerCode)},${cleanCsvField(playerName)},${cleanCsvField(playerRole)},${cleanCsvField(playerVillage)},${cleanCsvField(playerPhone)},${cleanCsvField(paymentStatus)}\n`;
+      });
+    });
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "MCC_Bandhavya_Trophy_2026_Team.csv");
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    logSystemMsg("[🛰️] EXPORT_SUCCESSFUL: Franchise players exported to CSV format.");
+  };
+
+  const handleDownloadRosterImage = async (teamName: string) => {
+    const posterEl = document.getElementById(`poster-container-${teamName.replace(/\s+/g, '-')}`);
+    if (!posterEl) {
+      logSystemMsg("[🛰️] CAPTURE_ERROR: Poster rendering node not found.");
+      return;
+    }
+    
+    logSystemMsg("[🛰️] CAPTURE_INITIATED: Generating team poster image...");
+    
+    // Monkeypatch window.getComputedStyle to intercept and convert "oklch" and "oklab" colors
+    // because html2canvas fails to parse the modern CSS color functions.
+    const originalGetComputedStyle = window.getComputedStyle;
+    
+    const oklabToRgb = (L: number, a: number, b: number): [number, number, number] => {
+      const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+      const lLinear = l_ * l_ * l_;
+      const mLinear = m_ * m_ * m_;
+      const sLinear = s_ * s_ * s_;
+      const r =  4.0767416621 * lLinear - 3.3077115913 * mLinear + 0.2309699292 * sLinear;
+      const g = -1.2684380046 * lLinear + 2.6097574011 * mLinear - 0.3413193965 * sLinear;
+      const b_ = -0.0041960863 * lLinear - 0.7034186147 * mLinear + 1.7076147010 * sLinear;
+      const gammaCorrect = (val: number) => {
+        if (val <= 0.0031308) {
+          return 12.92 * val;
+        } else {
+          return 1.055 * Math.pow(val, 1 / 2.4) - 0.055;
+        }
+      };
+      const rSRGB = Math.max(0, Math.min(1, gammaCorrect(r)));
+      const gSRGB = Math.max(0, Math.min(1, gammaCorrect(g)));
+      const bSRGB = Math.max(0, Math.min(1, gammaCorrect(b_)));
+      return [
+        Math.round(rSRGB * 255),
+        Math.round(gSRGB * 255),
+        Math.round(bSRGB * 255)
+      ];
+    };
+
+    const oklchToRgb = (l: number, c: number, h: number): [number, number, number] => {
+      const hRad = (h * Math.PI) / 180;
+      const a = c * Math.cos(hRad);
+      const b = c * Math.sin(hRad);
+      return oklabToRgb(l, a, b);
+    };
+
+    const replaceModernColors = (str: string): string => {
+      if (!str || typeof str !== 'string') return str;
+      let result = str;
+      if (result.includes('oklch(')) {
+        result = result.replace(/oklch\(([^)]+)\)/g, (match, p1) => {
+          const parts = p1.trim().split(/[\s/]+/);
+          const l = parts[0].includes('%') ? parseFloat(parts[0]) / 100 : parseFloat(parts[0]) || 0;
+          const c = parts[1].includes('%') ? (parseFloat(parts[1]) / 100) * 0.4 : parseFloat(parts[1]) || 0;
+          const h = parseFloat(parts[2]) || 0;
+          const aPart = parts[3];
+          let alpha = 1;
+          if (aPart) {
+            if (aPart.endsWith('%')) {
+              alpha = parseFloat(aPart) / 100;
+            } else {
+              alpha = parseFloat(aPart);
+            }
+          }
+          if (isNaN(alpha)) alpha = 1;
+          const rgb = oklchToRgb(l, c, h);
+          return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+        });
+      }
+      if (result.includes('oklab(')) {
+        result = result.replace(/oklab\(([^)]+)\)/g, (match, p1) => {
+          const parts = p1.trim().split(/[\s/]+/);
+          const l = parts[0].includes('%') ? parseFloat(parts[0]) / 100 : parseFloat(parts[0]) || 0;
+          const a = parts[1].includes('%') ? (parseFloat(parts[1]) / 100) * 0.4 : parseFloat(parts[1]) || 0;
+          const b = parts[2].includes('%') ? (parseFloat(parts[2]) / 100) * 0.4 : parseFloat(parts[2]) || 0;
+          const aPart = parts[3];
+          let alpha = 1;
+          if (aPart) {
+            if (aPart.endsWith('%')) {
+              alpha = parseFloat(aPart) / 100;
+            } else {
+              alpha = parseFloat(aPart);
+            }
+          }
+          if (isNaN(alpha)) alpha = 1;
+          const rgb = oklabToRgb(l, a, b);
+          return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+        });
+      }
+      return result;
+    };
+
+    window.getComputedStyle = function (el, pseudoElt) {
+      const style = originalGetComputedStyle(el, pseudoElt);
+      return new Proxy(style, {
+        get(target, prop, receiver) {
+          if (prop === 'getPropertyValue') {
+            return function(propertyName: string) {
+              const val = target.getPropertyValue(propertyName);
+              return replaceModernColors(val);
+            };
+          }
+          const val = (target as any)[prop];
+          if (typeof val === 'function') {
+            return val.bind(target);
+          }
+          return typeof val === 'string' ? replaceModernColors(val) : val;
+        }
+      });
+    };
+
+    try {
+      const html2canvasModule = await import("html2canvas");
+      const html2canvas = html2canvasModule.default;
+      const canvas = await html2canvas(posterEl, {
+        useCORS: true,
+        allowTaint: true,
+        scale: 2, // 2x resolution for high quality share
+        backgroundColor: "#ffffff" // Force clean light background
+      });
+      
+      const imgData = canvas.toDataURL("image/png");
+      const downloadLink = document.createElement("a");
+      downloadLink.download = `${teamName.replace(/\s+/g, '_')}_Official_team_2026.png`;
+      downloadLink.href = imgData;
+      downloadLink.click();
+      logSystemMsg("[🛰️] CAPTURE_SUCCESS: Team poster downloaded successfully.");
+    } catch (err: any) {
+      console.error("Capture failed:", err);
+      logSystemMsg(`[🛰️] CAPTURE_FAILED: ${err.message}`);
+      alert("Failed to generate image. Please try again.");
+    } finally {
+      // Restore getComputedStyle
+      window.getComputedStyle = originalGetComputedStyle;
+    }
+  };
+
+  const handleResetToOfficialRosters = () => {
+    if (window.confirm("Are you sure you want to reset all team rosters to their official original blueprints? This will clear any local modifications you have made in this browser.")) {
+      setTeamsData(TEAMS_CONFIG);
+      localStorage.setItem("mcc_teams_rosters", JSON.stringify(TEAMS_CONFIG));
+      logSystemMsg("[🛰️] RESTORE_SUCCESSFUL: Franchise players restored to official original blueprints.");
+    }
   };
   
   // Data States (Synced dynamically via Express SQL layers)
@@ -1219,7 +1487,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                 <span className="text-blue-400 font-black italic">ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026</span>
               </h1>
               <h3 className="text-slate-300 font-sans text-lg tracking-wide italic mt-2">
-                1st Year Bandhavya Trophy: First Edition
+                1st Year Bandhavya Trophy: Season 1
               </h3>
             </div>
             <div className="text-left md:text-right shrink-0">
@@ -1308,7 +1576,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <Cpu size={18} className={activeTab === 'home' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>📊 Home / ಪರಿಚಯ</span>
+              <span> Home / ಪರಿಚಯ</span>
             </button>
 
             <button
@@ -1320,7 +1588,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <Users size={18} className={activeTab === 'owners' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>🤝 Owners Arena</span>
+              <span> Owners Arena</span>
             </button>
 
             <button
@@ -1335,7 +1603,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <Layers size={18} className={activeTab === 'teams' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>🛡️ Team Squads</span>
+              <span> Team Squads</span>
             </button>
 
             <button
@@ -1350,7 +1618,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <CreditCard size={18} className={activeTab === 'register' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>🏏 Player Signup</span>
+              <span> Player Signup</span>
             </button>
 
             <button
@@ -1362,7 +1630,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <User size={18} className={activeTab === 'players' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>🏆 Registered list</span>
+              <span> Registered list</span>
             </button>
 
             <button
@@ -1374,7 +1642,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }`}
             >
               <Lock size={18} className={activeTab === 'admin' ? 'text-sky-100' : 'text-slate-400'} />
-              <span>⚙️ Override Vault</span>
+              <span> Override Vault</span>
             </button>
 
             {isAdminAuthenticated && (
@@ -1467,7 +1735,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   ನಮ್ಮ ಗ್ರಾಮ ಹಾಗೂ ಆಸುಪಾಸಿನ ಕ್ರೀಡಾಸ್ಪರ್ಧಿಗಳನ್ನು ಒಂದೇ ವೇದಿಕೆಯಲ್ಲಿ ಸೇರಿಸುವ ಸದುದ್ದೇಶದಿಂದ ಈ ಆನ್‌ಲೈನ್ ರೆಜಿಸ್ಟ್ರೇಷನ್ ಮತ್ತು ಮಾಲೀಕರ ಮಾಹಿತಿಯ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.
                 </p>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-blue-600">
                     <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
                       <Flame size={18} className="text-blue-600" />
@@ -1478,6 +1746,29 @@ ${JSON.stringify(webhookPayload, null, 2)}
                       <li><strong>📍 CENTRAL HOST VENUE:</strong> chapparadakallu ground, devanahalli</li>
                       <li><strong>🏏 FORMAT:</strong> 4 over wilson ball tournament</li>
                     </ul>
+                  </div>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-pink-600 flex flex-col justify-between">
+                    <div>
+                      <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
+                        <Instagram size={18} className="text-pink-600" />
+                        <span>📸 CONNECT ON INSTAGRAM</span>
+                      </h3>
+                      <p className="text-slate-600 text-sm font-sans mt-3 leading-relaxed">
+                        Follow the official MCC Cricketers Instagram handle for live updates, squad listings, match videos, and behind-the-scenes coverage of the <strong>Bandhavya Trophy 2026</strong>!
+                      </p>
+                    </div>
+                    <div className="mt-4">
+                      <a 
+                        href="https://www.instagram.com/_mcc_cricketers?utm_source=qr&igsh=MTMwNWp1ZzhyaWp1Ng%3D%3D" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 bg-pink-600 hover:bg-pink-700 text-white font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md select-none hover:-translate-y-0.5"
+                      >
+                        <Instagram size={14} />
+                        <span>FOLLOW @_MCC_CRICKETERS</span>
+                      </a>
+                    </div>
                   </div>
                 </div>
 
@@ -1821,114 +2112,20 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   <span className="font-mono text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded font-bold">PAGE_TEAM</span>
                 </div>
 
-                {/* WEBSITE ADMINISTRATOR SQUAD ACCESS CONTROL TERMINAL */}
-                {!selectedTeamName && (
-                  isAdminAuthenticated ? (
-                    <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-6 relative overflow-hidden text-slate-100 shadow-md">
-                      <div className="absolute top-0 right-0 p-3 opacity-5">
-                        <Cpu size={140} className="text-emerald-400" />
-                      </div>
-                      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div>
-                          <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-black block mb-1">
-                            ● SECURITY PROTOCOLS: ACTIVE
-                          </span>
-                          <h3 className="text-lg font-display font-black uppercase tracking-tight text-white">
-                            Website Admin Session // ನಿರ್ವಾಹಕ ಲಾಗಿನ್ ಆಗಿದೆ
-                          </h3>
-                          <p className="text-xs text-slate-400 max-w-xl leading-relaxed mt-1">
-                            Authenticated as Website Administrator. Roster alterations, open draft slot allocations, and direct athlete-to-squad binding permissions are unlocked globally across all 12 franchises.
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setIsAdminAuthenticated(false);
-                            setIsEditingRoster(false);
-                            logSystemMsg("[🛰️] DE-AUTHORIZED: Administrative session closed.");
-                          }}
-                          className="bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-200 hover:text-white font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md cursor-pointer select-none self-start sm:self-center uppercase"
-                        >
-                          LOCK TERMINAL
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 relative overflow-hidden text-slate-100 shadow-md">
-                      <div className="absolute top-0 right-0 p-3 opacity-5">
-                        <Cpu size={140} className="text-[#00f0ff]" />
-                      </div>
-                      
-                      <div className="relative z-10 space-y-4">
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                          <div>
-                            <span className="text-[10px] font-mono text-[#00f0ff] uppercase tracking-widest font-black block mb-1">
-                              ● WEBSITE ADMINISTRATOR ACCESS TERMINAL
-                            </span>
-                            <h3 className="text-lg font-display font-black uppercase tracking-tight text-white">
-                              Franchise Squad Editor Gateway // ವೆಬ್‌ಸೈಟ್ ನಿರ್ವಾಹಕ ದೃಢೀಕರಣ
-                            </h3>
-                            <p className="text-xs text-slate-400 max-w-xl leading-relaxed mt-1">
-                              Unlock team squad rosters to add slots, re-assign athletes, and modify draft configs. Provide the website administrator password to establish editing session privileges.
-                            </p>
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row gap-2 self-start md:self-center">
-                            <input 
-                              type="password"
-                              placeholder="ENTER ADMIN PASSWORD..."
-                              value={adminPassword}
-                              onChange={e => setAdminPassword(e.target.value)}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                  if (adminPassword === ADMIN_PASS) {
-                                    setIsAdminAuthenticated(true);
-                                    logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
-                                  } else {
-                                    alert("INVALID MASTER SECURITY CODE.");
-                                    logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
-                                  }
-                                }
-                              }}
-                              className="border border-slate-700 bg-slate-900 text-white rounded-xl p-2.5 focus:ring-2 focus:ring-[#00f0ff] focus:border-transparent text-xs font-mono w-56 placeholder-slate-500"
-                            />
-                            <button
-                              onClick={() => {
-                                if (adminPassword === ADMIN_PASS) {
-                                  setIsAdminAuthenticated(true);
-                                  logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
-                                } else {
-                                  alert("INVALID MASTER SECURITY CODE.");
-                                  logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
-                                }
-                              }}
-                              className="bg-[#00f0ff] text-slate-950 font-mono font-extrabold hover:bg-white text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
-                            >
-                              DECRYPT PRIVILEGES
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                )}
-
                 {!selectedTeamName ? (
                   /* 1. GRID LIST OF ALL 12 TEAMS */
                   <div className="space-y-6">
-                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden text-slate-100 shadow-md">
-                      <div className="absolute top-0 right-0 p-3 opacity-10">
-                        <Layers size={120} className="text-[#00f0ff]" />
-                      </div>
-                      <div className="relative z-10 max-w-xl">
-                        <span className="text-[10px] font-mono text-[#00f0ff] uppercase tracking-widest font-black block mb-1">
-                          ● OVERVIEW SYSTEM
-                        </span>
-                        <h3 className="text-xl font-display font-black uppercase tracking-tight text-white mb-2">
-                          12 Active Franchise Protocol Slots
-                        </h3>
-                        <p className="text-xs text-slate-400 leading-relaxed font-sans">
-                          Select any of the registered franchise teams below to inspect their real-time roster sync, draft codes, and active verified athletes synced directly from our database.
-                        </p>
+                    <div className="flex flex-col sm:flex-row justify-between items-center bg-slate-900 border border-slate-800 p-4 rounded-xl gap-3">
+                      <span className="text-xs font-mono text-[#00f0ff] uppercase tracking-wider font-black">
+                        ● TEAM_FRANCHISE_MATRIX
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={handleDownloadRostersCSV}
+                          className="bg-slate-950 hover:bg-[#ff007f] hover:text-white text-[#00f0ff] border border-[#00f0ff] hover:border-[#ff007f] font-mono font-bold text-[10px] px-3 py-1.5 rounded-md transition-all cursor-pointer uppercase"
+                        >
+                          <span>DOWNLOAD_TEAMS_DATA.csv</span>
+                        </button>
                       </div>
                     </div>
 
@@ -1944,7 +2141,9 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         // Calculate synced players count
                         const teamPlayers = players.filter(p => {
                           const codeNum = parseInt(p.player_code, 10);
-                          return p.payment_status === 'paid' && !isNaN(codeNum) && team.roster.includes(codeNum);
+                          const isAssignedByCode = !isNaN(codeNum) && team.roster.includes(codeNum);
+                          const isAssignedById = team.roster.includes(-p.id);
+                          return p.payment_status === 'paid' && (isAssignedByCode || isAssignedById);
                         });
 
                         const isUserOwned = canEditTeam(team.name);
@@ -2004,12 +2203,101 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             </div>
 
                             <button className="w-full mt-4 bg-slate-900 hover:bg-blue-600 text-white font-bold text-[10px] uppercase py-2 rounded-xl transition-colors tracking-widest font-mono cursor-pointer">
-                              {isUserOwned ? "ADMIN PROTOCOLS UNLOCKED ⚡" : "Inspect Squad Protocols 🔍"}
+                              {isUserOwned ? "ADMIN PROTOCOLS UNLOCKED ⚡" : "View 🔍"}
                             </button>
                           </div>
                         );
                       })}
                     </div>
+
+                    {/* WEBSITE ADMINISTRATOR SQUAD ACCESS CONTROL TERMINAL - BOTTOM OF TEAMS VIEW */}
+                    {isAdminAuthenticated ? (
+                      <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-6 relative overflow-hidden text-slate-100 shadow-md mt-6">
+                        <div className="absolute top-0 right-0 p-3 opacity-5">
+                          <Cpu size={140} className="text-emerald-400" />
+                        </div>
+                        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                          <div>
+                            <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-black block mb-1">
+                              ● SECURITY PROTOCOLS: ACTIVE
+                            </span>
+                            <h3 className="text-lg font-display font-black uppercase tracking-tight text-white">
+                              Website Admin Session // ನಿರ್ವಾಹಕ ಲಾಗಿನ್ ಆಗಿದೆ
+                            </h3>
+                            <p className="text-xs text-slate-400 max-w-xl leading-relaxed mt-1">
+                              Authenticated as Website Administrator. Team alterations, open draft slot allocations, and direct player-to-squad binding permissions are unlocked globally across all 12 franchises.
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setIsAdminAuthenticated(false);
+                              setIsEditingRoster(false);
+                              logSystemMsg("[🛰️] DE-AUTHORIZED: Administrative session closed.");
+                            }}
+                            className="bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-200 hover:text-white font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md cursor-pointer select-none self-start sm:self-center uppercase"
+                          >
+                            LOCK TERMINAL
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 relative overflow-hidden text-slate-100 shadow-md mt-6">
+                        <div className="absolute top-0 right-0 p-3 opacity-5">
+                          <Cpu size={140} className="text-[#00f0ff]" />
+                        </div>
+                        
+                        <div className="relative z-10 space-y-4">
+                          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div>
+                              <span className="text-[10px] font-mono text-[#00f0ff] uppercase tracking-widest font-black block mb-1">
+                                ● WEBSITE ADMINISTRATOR ACCESS TERMINAL
+                              </span>
+                              <h3 className="text-lg font-display font-black uppercase tracking-tight text-white">
+                                Franchise Squad Editor Gateway // ವೆಬ್‌ಸೈಟ್ ನಿರ್ವಾಹಕ ದೃಢೀಕರಣ
+                              </h3>
+                              <p className="text-xs text-slate-400 max-w-xl leading-relaxed mt-1">
+                                Unlock team squads to add slots, re-assign players, and modify draft configs. Provide the website administrator password to establish editing session privileges.
+                              </p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-2 self-start md:self-center">
+                              <input 
+                                type="password"
+                                placeholder="ENTER ADMIN PASSWORD..."
+                                value={adminPassword}
+                                onChange={e => setAdminPassword(e.target.value)}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') {
+                                    if (adminPassword === ADMIN_PASS) {
+                                      setIsAdminAuthenticated(true);
+                                      logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
+                                    } else {
+                                      alert("INVALID MASTER SECURITY CODE.");
+                                      logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
+                                    }
+                                  }
+                                }}
+                                className="border border-slate-700 bg-slate-900 text-white rounded-xl p-2.5 focus:ring-2 focus:ring-[#00f0ff] focus:border-transparent text-xs font-mono w-56 placeholder-slate-500"
+                              />
+                              <button
+                                onClick={() => {
+                                  if (adminPassword === ADMIN_PASS) {
+                                    setIsAdminAuthenticated(true);
+                                    logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
+                                  } else {
+                                    alert("INVALID MASTER SECURITY CODE.");
+                                    logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
+                                  }
+                                }}
+                                className="bg-[#00f0ff] text-slate-950 font-mono font-extrabold hover:bg-white text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
+                              >
+                                DECRYPT PRIVILEGES
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   /* 2. SPECIFIC SQUAD HUB VIEW */
@@ -2026,7 +2314,9 @@ ${JSON.stringify(webhookPayload, null, 2)}
                     // Find players
                     const matchedPlayers = players.filter(p => {
                       const codeNum = parseInt(p.player_code, 10);
-                      return !isNaN(codeNum) && team.roster.includes(codeNum);
+                      const isAssignedByCode = !isNaN(codeNum) && team.roster.includes(codeNum);
+                      const isAssignedById = team.roster.includes(-p.id);
+                      return isAssignedByCode || isAssignedById;
                     });
 
                     const isEditableByCurrentUser = canEditTeam(team.name);
@@ -2056,36 +2346,45 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                   {team.name}
                                 </h3>
                                 <p className="text-xs text-slate-500 font-semibold font-sans uppercase">
-                                  Squad Roster Status: {matchedPlayers.filter(p => p.payment_status === 'paid').length} / {team.roster.length} Verified
+                                  Squad Team Status: {matchedPlayers.filter(p => p.payment_status === 'paid').length} / {team.roster.length} Verified
                                 </p>
                               </div>
                             </div>
                           </div>
 
-                          {/* Editable Squad Actions */}
-                              {isEditableByCurrentUser && (
-                                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0">
-                                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs text-emerald-800 font-sans flex items-center gap-2 mr-2 animate-pulse">
-                                    <span className="text-emerald-500">●</span>
-                                    <strong>ADMIN ACCESS ENABLED</strong>
-                                  </div>
-                              <button
-                                onClick={() => setIsEditingRoster(!isEditingRoster)}
-                                className={`font-mono font-bold text-xs px-4 py-2.5 rounded-xl border transition-all flex items-center gap-2 cursor-pointer select-none ${
-                                  isEditingRoster 
-                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700 border-emerald-500 shadow-md'
-                                    : 'bg-blue-600 text-white hover:bg-blue-700 border-blue-500 shadow-md'
-                                }`}
-                              >
-                                {isEditingRoster ? (
+                          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0">
+                            <button
+                              onClick={() => handleDownloadRosterImage(team.name)}
+                              className="bg-slate-950 hover:bg-[#00f0ff] hover:text-slate-950 text-[#00f0ff] border-2 border-[#00f0ff] hover:border-transparent font-mono font-black text-[11px] px-3.5 py-2.5 rounded-xl transition-all shadow-[2px_2px_0px_#00f0ff] hover:shadow-[2px_2px_0px_#ffffff] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer select-none uppercase tracking-wider flex items-center justify-center gap-1.5"
+                            >
+                              <span>📥</span>
+                              <span>DOWNLOAD SQUAD IMAGE</span>
+                            </button>
+
+                            {/* Editable Squad Actions */}
+                            {isEditableByCurrentUser && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs text-emerald-800 font-sans flex items-center gap-2 animate-pulse">
+                                  <span className="text-emerald-500">●</span>
+                                  <strong>ADMIN ACCESS ENABLED</strong>
+                                </div>
+                                <button
+                                  onClick={() => setIsEditingRoster(!isEditingRoster)}
+                                  className={`font-mono font-bold text-xs px-4 py-2.5 rounded-xl border transition-all flex items-center gap-2 cursor-pointer select-none ${
+                                    isEditingRoster 
+                                      ? 'bg-emerald-600 text-white hover:bg-emerald-700 border-emerald-500 shadow-md'
+                                      : 'bg-blue-600 text-white hover:bg-blue-700 border-blue-500 shadow-md'
+                                  }`}
+                                >
+                                  {isEditingRoster ? (
                                   <>
                                     <Check size={14} />
-                                    <span>LOCK & SEAL ROSTER</span>
+                                    <span>LOCK & SEAL TEAM</span>
                                   </>
                                 ) : (
                                   <>
                                     <Edit3 size={14} />
-                                    <span>EDIT SQUAD ROSTER</span>
+                                    <span>EDIT SQUAD TEAM</span>
                                   </>
                                 )}
                               </button>
@@ -2093,13 +2392,14 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             </div>
                           )}
                         </div>
+                      </div>
 
-                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                           {/* Left Column: Owner Card */}
                           <div className="lg:col-span-1 space-y-6">
-                            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-slate-100 shadow-md flex flex-col justify-between">
+                            <div className="bg-white border border-slate-200 rounded-2xl p-5 text-slate-800 shadow-sm flex flex-col justify-between">
                               <div>
-                                <span className="block text-[9px] font-mono text-[#00f0ff] uppercase tracking-widest font-black mb-3">
+                                <span className="block text-[9px] font-mono text-blue-600 uppercase tracking-widest font-black mb-3">
                                   👑 SQUAD FRANCHISE OWNER // ಮಾಲೀಕರು
                                 </span>
 
@@ -2112,45 +2412,45 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                           <img 
                                             src={portrait} 
                                             alt={teamOwner.name}
-                                            className="w-24 h-24 object-cover border-4 border-slate-800 shadow-lg rounded-full"
+                                            className="w-24 h-24 object-cover border-4 border-slate-200 shadow-lg rounded-full"
                                           />
                                           {logo && (
                                             <img 
                                               src={logo} 
                                               alt="Team Logo" 
-                                              className="w-8 h-8 object-cover border-2 border-slate-850 rounded-full absolute -bottom-1 -right-1 shadow-lg bg-slate-900"
+                                              className="w-8 h-8 object-cover border-2 border-slate-200 rounded-full absolute -bottom-1 -right-1 shadow-lg bg-white"
                                               title="Team Franchise Logo"
                                             />
                                           )}
                                         </div>
                                       );
                                     })()}
-                                    <h4 className="font-display font-extrabold text-white text-center text-sm uppercase">
+                                    <h4 className="font-display font-extrabold text-slate-900 text-center text-sm uppercase">
                                       {teamOwner.name}
                                     </h4>
-                                    <div className="bg-slate-850 p-3 rounded-xl border border-slate-800 space-y-2">
+                                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
                                       <div>
                                         <span className="text-slate-500 font-bold block uppercase text-[9px]">BIO / TEAM MISSION:</span>
-                                        <p className="text-slate-300 text-[10.5px] leading-relaxed italic">
+                                        <p className="text-slate-600 text-[10.5px] leading-relaxed italic">
                                           "{teamOwner.bio || 'Representing the proud MCC tournament structure with honour.'}"
                                         </p>
                                       </div>
                                       <div>
                                         <span className="text-slate-500 font-bold block uppercase text-[9px]">CONTACT INFO:</span>
-                                        <span className="text-sky-400 font-mono text-[10px] select-all font-bold">
+                                        <span className="text-blue-600 font-mono text-[10px] select-all font-bold">
                                           {teamOwner.contact_info || '+91 99999 99999'}
                                         </span>
                                       </div>
                                     </div>
                                   </div>
                                 ) : (
-                                  <div className="border border-dashed border-slate-800 rounded-xl p-6 text-center space-y-3 font-sans">
+                                  <div className="border border-dashed border-slate-300 bg-slate-50/50 rounded-xl p-6 text-center space-y-3 font-sans">
                                     <span className="block text-2xl">🤝</span>
-                                    <h4 className="font-display font-extrabold text-white text-xs uppercase">
+                                    <h4 className="font-display font-extrabold text-slate-800 text-xs uppercase">
                                       Owner TBA
                                     </h4>
                                     <p className="text-[10px] text-slate-500 leading-relaxed">
-                                      No franchise owner registered with team name <strong className="text-blue-400">"{team.name}"</strong> in database.
+                                      No franchise owner registered with team name <strong className="text-blue-600">"{team.name}"</strong> in database.
                                     </p>
                                     <button 
                                       onClick={() => setActiveTab('owners')}
@@ -2183,8 +2483,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                 {team.roster.map((rosterCode, idx) => {
                                   // Try to find player in matchedPlayers list (matching parsed p.player_code)
                                   const player = matchedPlayers.find(p => {
+                                    if (rosterCode < 0) {
+                                      return p.id === -rosterCode;
+                                    }
                                     const codeNum = parseInt(p.player_code, 10);
-                                    return codeNum === rosterCode;
+                                    return !isNaN(codeNum) && codeNum === rosterCode;
                                   });
 
                                   const isPaid = player?.payment_status === 'paid';
@@ -2208,7 +2511,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                             />
                                           </div>
                                           <div className="text-[9px] font-mono bg-slate-900 text-[#00f0ff] py-0.5 rounded text-center font-bold tracking-widest uppercase mb-1.5">
-                                            ROSTER CODE: #{String(rosterCode).padStart(3, '0')}
+                                            ROSTER CODE: #{player && isNaN(parseInt(player.player_code, 10)) ? player.player_code : (rosterCode < 0 ? 'PENDING' : String(rosterCode).padStart(3, '0'))}
                                           </div>
                                           <h5 className="font-display font-extrabold text-xs text-center text-slate-900 uppercase">
                                             {player.name}
@@ -2257,7 +2560,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                             />
                                           </div>
                                           <div className="text-[9px] font-mono bg-amber-950 text-amber-400 py-0.5 rounded text-center font-bold tracking-widest uppercase mb-1.5">
-                                            DRAFT SLOT: #{String(rosterCode).padStart(3, '0')}
+                                            DRAFT SLOT: #{player && isNaN(parseInt(player.player_code, 10)) ? player.player_code : (rosterCode < 0 ? 'PENDING' : String(rosterCode).padStart(3, '0'))}
                                           </div>
                                           <h5 className="font-display font-extrabold text-xs text-center text-slate-900 uppercase">
                                             {player.name}
@@ -2315,14 +2618,17 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                 {team.roster.map((rosterCode, idx) => {
                                   // Find current player in matchedPlayers list
                                   const player = matchedPlayers.find(p => {
+                                    if (rosterCode < 0) {
+                                      return p.id === -rosterCode;
+                                    }
                                     const codeNum = parseInt(p.player_code, 10);
-                                    return codeNum === rosterCode;
+                                    return !isNaN(codeNum) && codeNum === rosterCode;
                                   });
 
                                   return (
                                     <div 
                                       key={`edit-${rosterCode}-${idx}`}
-                                      className="bg-slate-950 border-2 border-[#ff007f] p-4 relative flex flex-col justify-between shadow-[3px_3px_0px_#00f0ff] hover:shadow-[5px_5px_0px_#00f0ff] transition-all duration-150 rounded-none"
+                                      className="bg-white border-2 border-slate-950 p-4 relative flex flex-col justify-between shadow-[3px_3px_0px_#ff007f] hover:shadow-[5px_5px_0px_#ff007f] transition-all duration-150 rounded-none"
                                     >
                                       {/* Slots are fixed to exactly 10 players */}
                                       
@@ -2333,7 +2639,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                         </div>
  
                                         {/* Player Display Preview */}
-                                        <div className="flex items-center gap-3 bg-slate-900 p-2.5 border border-slate-800 min-h-[64px]">
+                                        <div className="flex items-center gap-3 bg-slate-50 p-2.5 border border-slate-200 min-h-[64px]">
                                           {player ? (
                                             <>
                                               <img 
@@ -2342,20 +2648,20 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                                 className="w-10 h-10 object-cover border border-[#00f0ff] shadow-[1px_1px_0px_#ff007f] rounded-none"
                                               />
                                               <div className="text-left leading-tight">
-                                                <h5 className="font-black text-[11px] text-white uppercase line-clamp-1">
+                                                <h5 className="font-black text-[11px] text-slate-950 uppercase line-clamp-1">
                                                   {player.name}
                                                 </h5>
-                                                <span className="text-[9px] text-slate-400 font-mono block">
+                                                <span className="text-[9px] text-slate-600 font-mono block">
                                                   {player.role || "NO_ROLE"} • {player.village.toUpperCase()}
                                                 </span>
-                                                <span className={`text-[8px] font-black uppercase font-mono tracking-widest ${player.payment_status === 'paid' ? 'text-[#00f0ff]' : 'text-[#ff007f]'}`}>
+                                                <span className={`text-[8px] font-black uppercase font-mono tracking-widest ${player.payment_status === 'paid' ? 'text-blue-600' : 'text-[#ff007f]'}`}>
                                                   {player.payment_status === 'paid' ? "● VERIFIED_SYS" : "● UNPAID_SEC"}
                                                 </span>
                                               </div>
                                             </>
                                           ) : (
                                             <>
-                                              <div className="w-10 h-10 bg-slate-900 border border-[#ff007f] flex items-center justify-center text-[#ff007f] text-sm font-bold font-mono">
+                                              <div className="w-10 h-10 bg-white border border-[#ff007f] flex items-center justify-center text-[#ff007f] text-sm font-bold font-mono">
                                                 [?]
                                               </div>
                                               <div className="text-left leading-tight">
@@ -2372,19 +2678,19 @@ ${JSON.stringify(webhookPayload, null, 2)}
  
                                         {/* Dropdown Player Select */}
                                         <div className="space-y-1">
-                                          <label className="text-[8.5px] font-black text-[#00f0ff] uppercase font-mono tracking-widest">DRAFT_ASSIGNMENT_PROTOCOL:</label>
+                                          <label className="text-[8.5px] font-black text-blue-600 uppercase font-mono tracking-widest">DRAFT_ASSIGNMENT_PROTOCOL:</label>
                                           <select
                                             value={player ? player.id : ""}
                                             onChange={e => {
                                               const val = e.target.value;
                                               handleUpdateSlot(team.name, idx, val ? Number(val) : null);
                                             }}
-                                            className="w-full bg-slate-900 text-[#00f0ff] border border-[#00f0ff] focus:border-[#ff007f] focus:ring-1 focus:ring-[#ff007f] font-mono text-xs rounded-none p-2 cursor-pointer uppercase tracking-tight"
+                                            className="w-full bg-white text-slate-950 border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-mono text-xs rounded-none p-2 cursor-pointer uppercase tracking-tight"
                                           >
-                                            <option value="" className="bg-slate-950 text-slate-400">🚫 DISCONNECT SLOT (RELEASE_SYSTEM)</option>
+                                            <option value="" className="bg-white text-slate-500">🚫 DISCONNECT SLOT (RELEASE_SYSTEM)</option>
                                             
                                             {/* Unassigned Paid Players */}
-                                            <optgroup label="✨ UNASSIGNED_ACTIVE_NODES" className="bg-slate-950 text-emerald-400 font-bold">
+                                            <optgroup label="✨ UNASSIGNED_ACTIVE_NODES" className="bg-white text-emerald-600 font-bold">
                                               {players
                                                 .filter(p => p.payment_status === 'paid')
                                                 .filter(p => {
@@ -2393,12 +2699,14 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                                   // Find if assigned to any team roster
                                                   const isAssigned = teamsData.some(t => {
                                                     const codeNum = parseInt(p.player_code, 10);
-                                                    return !isNaN(codeNum) && t.roster.includes(codeNum);
+                                                    const isAssignedByCode = !isNaN(codeNum) && t.roster.includes(codeNum);
+                                                    const isAssignedById = t.roster.includes(-p.id);
+                                                    return isAssignedByCode || isAssignedById;
                                                   });
                                                   return !isAssigned;
                                                 })
                                                 .map(p => (
-                                                  <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+                                                  <option key={p.id} value={p.id} className="bg-white text-slate-900">
                                                     SYS_{p.player_code} // {p.name.toUpperCase()} [{p.role?.toUpperCase() || "N/A"}] - {p.village.toUpperCase()}
                                                   </option>
                                                 ))
@@ -2406,7 +2714,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                             </optgroup>
  
                                             {/* All Other Registered Players */}
-                                            <optgroup label="👥 DIRECTORY::ALL_DRAFT_NODES" className="bg-slate-950 text-blue-400 font-bold">
+                                            <optgroup label="👥 DIRECTORY::ALL_DRAFT_NODES" className="bg-white text-blue-600 font-bold">
                                               {players
                                                 .filter(p => {
                                                   // Exclude already selected
@@ -2416,11 +2724,13 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                                 .map(p => {
                                                   const codeNum = parseInt(p.player_code, 10);
                                                   const alreadyAssignedTeam = teamsData.find(t => {
-                                                    return !isNaN(codeNum) && t.roster.includes(codeNum);
+                                                    const isAssignedByCode = !isNaN(codeNum) && t.roster.includes(codeNum);
+                                                    const isAssignedById = t.roster.includes(-p.id);
+                                                    return isAssignedByCode || isAssignedById;
                                                   });
                                                   const labelPrefix = alreadyAssignedTeam ? `[${alreadyAssignedTeam.name.toUpperCase()}] ` : "";
                                                   return (
-                                                    <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+                                                    <option key={p.id} value={p.id} className="bg-white text-slate-900">
                                                       {labelPrefix}{p.name.toUpperCase()} // STATUS:{p.payment_status.toUpperCase()}
                                                     </option>
                                                   );
@@ -2435,6 +2745,207 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                 })}
                               </div>
                             )}
+                            {/* ABSOLUTE OFF-SCREEN RENDER SYSTEM FOR IMAGE GENERATION */}
+                            <div 
+                              id={`poster-container-${team.name.replace(/\s+/g, '-')}`}
+                              style={{ 
+                                width: "900px", 
+                                position: "fixed", 
+                                left: "-9999px", 
+                                top: "-9999px", 
+                                zIndex: -1000,
+                                fontFamily: "'Inter', 'Noto Sans Kannada', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif"
+                              }}
+                              className="bg-white text-slate-950 p-6 border-4 border-slate-950 relative overflow-hidden shadow-2xl"
+                            >
+                              {/* Glitch art scanlines & ambient effects */}
+                              <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%]"></div>
+                              
+                              {/* Cyan & Magenta corner accents */}
+                              <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-[#ff007f]"></div>
+                              <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#00f0ff]"></div>
+                              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#00f0ff]"></div>
+                              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-[#ff007f]"></div>
+
+                              {/* Poster Header */}
+                              <div className="text-center border-b-2 border-dashed border-slate-200 pb-4 mb-4">
+                                <span className="text-[11px] text-blue-600 uppercase tracking-[0.3em] font-black block mb-1 font-mono">
+                                  ⚡ MCC BANDHAVYA TROPHY 2026 ⚡
+                                </span>
+                                <h2 
+                                  style={{ fontFamily: "'Noto Sans Kannada', 'Inter', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                  className="text-3xl font-black text-slate-950 tracking-normal leading-relaxed py-1.5 mb-1"
+                                >
+                                  {team.name}
+                                </h2>
+                                <div className="h-[2px] w-48 bg-gradient-to-r from-transparent via-[#ff007f] to-transparent mx-auto mb-1"></div>
+                                <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">
+                                  OFFICIAL FRANCHISE TEAM BLUEPRINT
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-5">
+                                {/* Left Column: Franchise details */}
+                                <div className="col-span-1 bg-slate-50 border border-slate-200 p-4 rounded-none flex flex-col justify-start gap-4 relative">
+                                  <div className="absolute top-0 right-0 text-[8px] bg-[#ff007f] text-black px-1.5 py-0.5 font-black uppercase tracking-wider">
+                                    OWNER_CARD
+                                  </div>
+                                  <div className="space-y-3 text-center mt-2 w-full">
+                                    <span className="block text-[9px] text-blue-600 uppercase tracking-widest font-black font-mono">
+                                      👑 FRANCHISE OWNER // ಮಾಲೀಕರು
+                                    </span>
+                                    {teamOwner ? (
+                                      <div className="space-y-4 font-sans text-xs">
+                                        {(() => {
+                                          const { portrait } = getOwnerPhotos(teamOwner.photo_url);
+                                          return (
+                                            <div className="relative w-28 h-28 mx-auto">
+                                              <img 
+                                                src={portrait} 
+                                                alt={teamOwner.name}
+                                                crossOrigin="anonymous"
+                                                referrerPolicy="no-referrer"
+                                                className="w-28 h-28 object-cover border-4 border-slate-200 shadow-lg rounded-full mx-auto"
+                                              />
+                                            </div>
+                                          );
+                                        })()}
+                                        <h4 
+                                          style={{ fontFamily: "'Noto Sans Kannada', 'Inter', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                          className="font-sans font-extrabold text-slate-950 text-sm uppercase leading-tight"
+                                        >
+                                          {teamOwner.name}
+                                        </h4>
+                                        <div 
+                                          style={{ fontFamily: "'Inter', 'Noto Sans Kannada', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                          className="bg-white p-3 rounded-none border border-slate-200 space-y-2.5 text-left font-mono text-[10px]"
+                                        >
+                                          <div>
+                                            <span className="text-slate-500 font-bold block uppercase text-[8px] tracking-wider">BIO / MISSION:</span>
+                                            <p className="text-slate-600 leading-relaxed italic text-[11px]">
+                                              "{teamOwner.bio || 'Representing the proud MCC structure with honour.'}"
+                                            </p>
+                                          </div>
+                                          <div className="border-t border-slate-100 pt-2">
+                                            <span className="text-slate-500 font-bold block uppercase text-[8px] tracking-wider">CONTACT:</span>
+                                            <span className="text-blue-600 select-all font-bold text-[11px] font-mono">
+                                              {teamOwner.contact_info || '+91 99999 99999'}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="border border-dashed border-slate-200 rounded-none p-5 text-center space-y-2 font-sans">
+                                        <span className="block text-2xl">🤝</span>
+                                        <h4 
+                                          style={{ fontFamily: "'Noto Sans Kannada', 'Inter', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                          className="font-sans font-extrabold text-slate-700 text-xs uppercase"
+                                        >
+                                          Owner TBA
+                                        </h4>
+                                        <p className="text-[10px] text-slate-500 leading-relaxed">
+                                          No franchise owner registered with team name in database.
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="border-t border-slate-200 pt-3 mt-auto text-center">
+                                    <div className="text-[9px] text-blue-600 uppercase tracking-widest font-bold mb-1">
+                                      TEAM METRICS:
+                                    </div>
+                                    <div className="text-xl font-black text-slate-950 font-mono">
+                                      {matchedPlayers.length} / {team.roster.length}
+                                    </div>
+                                    <div className="text-[8px] text-slate-500 uppercase font-bold">
+                                      Players Registered
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Right Column (spanning 2 cols): Player roster in order */}
+                                <div className="col-span-2 space-y-3">
+                                  <span className="block text-[9px] text-blue-600 uppercase tracking-widest font-black mb-1 font-mono">
+                                    🏏 TEAM PLAYERS (IN ORDER_OF_DRAFT)
+                                  </span>
+                                  <div className="grid grid-cols-2 gap-2.5">
+                                    {team.roster.map((rosterCode, idx) => {
+                                      const player = matchedPlayers.find(p => {
+                                        if (rosterCode < 0) {
+                                          return p.id === -rosterCode;
+                                        }
+                                        const codeNum = parseInt(p.player_code, 10);
+                                        return !isNaN(codeNum) && codeNum === rosterCode;
+                                      });
+
+                                      const slotNumStr = String(idx + 1).padStart(2, '0');
+
+                                      if (player) {
+                                        const isPaid = player.payment_status === 'paid';
+                                        return (
+                                          <div 
+                                            key={`poster-player-${idx}`}
+                                            style={{ fontFamily: "'Inter', 'Noto Sans Kannada', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                            className="bg-slate-50 border border-slate-200 px-3 py-2.5 flex items-center gap-3 h-[82px] rounded-none"
+                                          >
+                                            <div className="text-[11px] font-black text-[#ff007f] font-mono w-5 shrink-0">
+                                              #{slotNumStr}
+                                            </div>
+                                            <img 
+                                              src={player.photo_url} 
+                                              alt={player.name}
+                                              crossOrigin="anonymous"
+                                              referrerPolicy="no-referrer"
+                                              className="w-11 h-11 object-cover border border-slate-200 bg-slate-100 shrink-0"
+                                            />
+                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                              <h5 className="font-sans font-black text-xs text-slate-950 uppercase truncate leading-normal py-0.5">
+                                                {player.name}
+                                              </h5>
+                                              <span className="text-[10px] text-slate-600 font-bold block truncate leading-normal py-0.5">
+                                                {player.role || "Player"} • {player.village}
+                                              </span>
+                                              <span className={`text-[8.5px] font-black uppercase font-mono tracking-wider block leading-normal py-0.5 ${isPaid ? 'text-blue-600' : 'text-amber-600'}`}>
+                                                {isPaid ? "● VERIFIED" : "● UNPAID_SEC"}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        );
+                                      } else {
+                                        return (
+                                          <div 
+                                            key={`poster-empty-${idx}`}
+                                            style={{ fontFamily: "'Inter', 'Noto Sans Kannada', 'Nirmala UI', 'Segoe UI', system-ui, sans-serif" }}
+                                            className="bg-slate-100 border border-dashed border-slate-200 px-3 py-2.5 flex items-center gap-3 opacity-70 h-[82px] rounded-none"
+                                          >
+                                            <div className="text-[11px] font-black text-slate-400 font-mono w-5 shrink-0">
+                                              #{slotNumStr}
+                                            </div>
+                                            <div className="w-11 h-11 bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-400 text-xs font-bold font-mono shrink-0">
+                                              [-]
+                                            </div>
+                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                              <h5 className="font-sans font-bold text-xs text-slate-400 uppercase italic leading-normal py-0.5">
+                                                EMPTY_SLOT
+                                              </h5>
+                                              <span className="text-[10px] text-slate-400 block truncate uppercase leading-normal font-bold py-0.5">
+                                                Awaiting Draft Sync
+                                              </span>
+                                            </div>
+                                          </div>
+                                        );
+                                      }
+                                    })}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Poster Footer */}
+                              <div className="border-t border-slate-200 pt-3 mt-4 flex justify-between items-center text-[8.5px] text-slate-500 font-mono">
+                                <span>SYSTEM_IDENTITY_VERIFIED::TRUE</span>
+                                <span>OFFICIAL DIGITAL DOCUMENT</span>
+                                <span>GENERATED_BY_MCC_SYS_2026</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -2794,7 +3305,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
               <div className="space-y-6 animate-fade-in">
                 <div className="flex justify-between items-center border-b border-slate-200 pb-3 mb-6">
                   <h2 className="font-display font-black text-2xl uppercase tracking-tight text-slate-900">
-                    🏆 Registered Athletes // ಪಟ್ಟಿಯಲ್ಲಿರುವ ಆಟಗಾರರು
+                    🏆 Registered Players // ಪಟ್ಟಿಯಲ್ಲಿರುವ ಆಟಗಾರರು
                   </h2>
                   <span className="font-mono text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded font-bold">PAGE_04</span>
                 </div>
@@ -2806,7 +3317,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                       type="text" 
                       value={playerSearchQuery}
                       onChange={e => setPlayerSearchQuery(e.target.value)}
-                      placeholder="SEARCH ATHLETE NAME KEYWORDS..." 
+                      placeholder="SEARCH PLAYER NAME KEYWORDS..." 
                       className="w-full border border-slate-300 rounded-xl p-3 pl-10 bg-white text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
                     />
                   </div>
