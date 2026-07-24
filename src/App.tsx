@@ -782,7 +782,21 @@ export default function App() {
     return (saved === 'spiderman' || saved === 'heritage') ? saved : 'heritage';
   });
 
+  const [webShootAnim, setWebShootAnim] = useState(false);
+
+  useEffect(() => {
+    if (appTheme === 'spiderman') {
+      document.body.classList.add('spiderman-mode');
+    } else {
+      document.body.classList.remove('spiderman-mode');
+    }
+  }, [appTheme]);
+
   const toggleTheme = (theme: 'heritage' | 'spiderman') => {
+    if (theme === 'spiderman') {
+      setWebShootAnim(true);
+      setTimeout(() => setWebShootAnim(false), 850);
+    }
     setAppTheme(theme);
     localStorage.setItem("mcc_app_theme", theme);
   };
@@ -1962,7 +1976,23 @@ ${JSON.stringify(webhookPayload, null, 2)}
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-6 lg:p-8 flex flex-col justify-between selection:bg-blue-600 selection:text-white font-sans">
+    <div className={`min-h-screen p-4 md:p-6 lg:p-8 flex flex-col justify-between font-sans transition-colors duration-400 ${
+      appTheme === 'spiderman' ? 'bg-[#080d1a] text-slate-100 spidey-web-overlay selection:bg-[#E53935] selection:text-white' : 'bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white'
+    }`}>
+      {/* Spider-Man Web Shooter Burst Transition Effect */}
+      {webShootAnim && (
+        <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center bg-[#0a0f1d]/50 backdrop-blur-xs transition-all">
+          <div className="relative flex items-center justify-center animate-web-pulse">
+            <div className="w-64 h-64 md:w-96 md:h-96 rounded-full border-4 border-[#FF1744] flex flex-col items-center justify-center bg-[#E53935]/30 shadow-[0_0_80px_#FF1744]">
+              <span className="text-6xl md:text-8xl animate-bounce">🕸️🕷️🕸️</span>
+              <span className="text-white font-mono font-black text-xs md:text-sm tracking-widest mt-3 uppercase bg-[#101828]/90 px-4 py-1.5 rounded-full border border-[#FF1744] shadow-lg">
+                THWIP! SPIDER-MAN MODE ACTIVATED
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* CRT Scanline overlay integrated for retro-futurist design overlay */}
       <div className="crt-scroller"></div>
 
@@ -2059,27 +2089,31 @@ ${JSON.stringify(webhookPayload, null, 2)}
             TOP HERO STATS WIDGETS BAR
            ============================================================================== */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className={`bg-white p-5 border-t-4 ${appTheme === 'spiderman' ? 'border-[#E53935]' : 'border-[#C89B3C]'} border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5`}>
-            <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Slots Left // ಉಳಿದಿರುವ ಸ್ಥಾನಗಳು</p>
-            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
+          <div className={`${appTheme === 'spiderman' ? 'bg-[#0F172A] border-t-4 border-[#E53935] border-x border-b border-[#E53935]/40 text-white spidey-card-hover animate-spidey-bounce' : 'bg-white border-t-4 border-[#C89B3C] border-x border-b border-slate-200 text-[#101828]'} p-5 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5 relative overflow-hidden`}>
+            {appTheme === 'spiderman' && <span className="absolute top-2 right-2 text-xs">🕸️</span>}
+            <p className={`text-[10px] uppercase font-black tracking-wider ${appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-slate-500'}`}>Slots Left // ಉಳಿದಿರುವ ಸ್ಥಾನಗಳು</p>
+            <h4 className={`text-3xl font-display font-black mt-1 ${appTheme === 'spiderman' ? 'text-white' : 'text-[#101828]'}`}>
               {Math.max(0, 120 - players.filter(p => p.payment_status === 'paid').length)} / 120
             </h4>
           </div>
-          <div className={`bg-white p-5 border-t-4 ${appTheme === 'spiderman' ? 'border-[#E53935]' : 'border-[#C89B3C]'} border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5`}>
-            <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Team Owners // ಸಕ್ರಿಯ ಮಾಲೀಕರು</p>
-            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
+          <div className={`${appTheme === 'spiderman' ? 'bg-[#0F172A] border-t-4 border-[#E53935] border-x border-b border-[#E53935]/40 text-white spidey-card-hover animate-spidey-bounce' : 'bg-white border-t-4 border-[#C89B3C] border-x border-b border-slate-200 text-[#101828]'} p-5 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5 relative overflow-hidden`}>
+            {appTheme === 'spiderman' && <span className="absolute top-2 right-2 text-xs">🕷️</span>}
+            <p className={`text-[10px] uppercase font-black tracking-wider ${appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-slate-500'}`}>Team Owners // ಸಕ್ರಿಯ ಮಾಲೀಕರು</p>
+            <h4 className={`text-3xl font-display font-black mt-1 ${appTheme === 'spiderman' ? 'text-white' : 'text-[#101828]'}`}>
               {String(owners.length).padStart(2, '0')} / 12
             </h4>
           </div>
-          <div className={`bg-white p-5 border-t-4 ${appTheme === 'spiderman' ? 'border-[#1A237E]' : 'border-[#101828]'} border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5`}>
-            <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Confirmed Players // ಒಟ್ಟು ಆಟಗಾರರು</p>
-            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
+          <div className={`${appTheme === 'spiderman' ? 'bg-[#0F172A] border-t-4 border-[#1A237E] border-x border-b border-[#1A237E]/60 text-white spidey-card-hover animate-spidey-bounce' : 'bg-white border-t-4 border-[#101828] border-x border-b border-slate-200 text-[#101828]'} p-5 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5 relative overflow-hidden`}>
+            {appTheme === 'spiderman' && <span className="absolute top-2 right-2 text-xs">🕸️</span>}
+            <p className={`text-[10px] uppercase font-black tracking-wider ${appTheme === 'spiderman' ? 'text-blue-400' : 'text-slate-500'}`}>Confirmed Players // ಒಟ್ಟು ಆಟಗಾರರು</p>
+            <h4 className={`text-3xl font-display font-black mt-1 ${appTheme === 'spiderman' ? 'text-white' : 'text-[#101828]'}`}>
               {players.filter(p => p.payment_status === 'paid').length} Approved
             </h4>
           </div>
-          <div className="bg-white p-5 border-t-4 border-emerald-600 border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5">
-            <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Prize Pool // ಒಟ್ಟು ಬಹುಮಾನ</p>
-            <h4 className="text-3xl font-display font-black text-emerald-600 mt-1">
+          <div className={`${appTheme === 'spiderman' ? 'bg-[#0F172A] border-t-4 border-[#FF1744] border-x border-b border-[#FF1744]/40 text-white spidey-card-hover animate-spidey-bounce' : 'bg-white border-t-4 border-emerald-600 border-x border-b border-slate-200 text-[#101828]'} p-5 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5 relative overflow-hidden`}>
+            {appTheme === 'spiderman' && <span className="absolute top-2 right-2 text-xs">🏆</span>}
+            <p className={`text-[10px] uppercase font-black tracking-wider ${appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-slate-500'}`}>Prize Pool // ಒಟ್ಟು ಬಹುಮಾನ</p>
+            <h4 className={`text-3xl font-display font-black mt-1 ${appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-emerald-600'}`}>
               ₹75,000
             </h4>
           </div>
@@ -2312,43 +2346,56 @@ ${JSON.stringify(webhookPayload, null, 2)}
           </nav>
 
           {/* DYNAMIC CONTENT STAGE */}
-          <main className="lg:col-span-3 bg-white border border-slate-200 p-8 shadow-xl rounded-2xl flex flex-col justify-between min-h-[500px]">
+          <main className={`lg:col-span-3 p-6 md:p-8 shadow-2xl rounded-2xl flex flex-col justify-between min-h-[500px] transition-all duration-300 relative overflow-hidden ${
+            appTheme === 'spiderman'
+              ? 'bg-[#0A1128]/95 border-2 border-[#E53935]/40 text-white shadow-red-950/40 animate-spidey-bounce'
+              : 'bg-white border border-slate-200 text-slate-900'
+          }`}>
             
             {/* VIEW 1: HOME */}
             {activeTab === 'home' && (
               <div className="space-y-6">
-                <div className="flex justify-between items-center border-b border-slate-200 pb-3 mb-6">
-                  <h2 className="font-display font-black text-2xl uppercase tracking-tight text-slate-900">
-                    🏠 Welcome Workspace // ಪೀಠಿಕೆ
+                <div className={`flex justify-between items-center border-b pb-3 mb-6 ${appTheme === 'spiderman' ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <h2 className={`font-display font-black text-2xl uppercase tracking-tight flex items-center gap-2 ${appTheme === 'spiderman' ? 'text-white' : 'text-slate-900'}`}>
+                    <span>🏠 Welcome Workspace // ಪೀಠಿಕೆ</span>
+                    {appTheme === 'spiderman' && <span className="text-[#FF1744] text-lg">🕸️</span>}
                   </h2>
-                  <span className="font-mono text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded font-bold">PAGE_01</span>
+                  <span className={`font-mono text-xs px-3 py-1 rounded font-bold ${appTheme === 'spiderman' ? 'bg-[#E53935] text-white shadow-xs' : 'bg-blue-100 text-blue-800'}`}>PAGE_01</span>
                 </div>
                 
-                <p className="font-sans leading-relaxed text-slate-700 text-lg">
+                <p className={`font-sans leading-relaxed text-lg ${appTheme === 'spiderman' ? 'text-slate-200' : 'text-slate-700'}`}>
                   ಎಂಸಿಸಿ ಜೂನಿಯರ್ಸ್ ಮನಗೊಂಡನಹಳ್ಳಿ ಹೆಮ್ಮೆಯಿಂದ ಅರ್ಪಿಸುವ ಪ್ರಥಮ ವರ್ಷದ <strong>ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026</strong> ಕ್ರೀಡಾ ಪೋರ್ಟಲ್‌ಗೆ ಸುಸ್ವಾಗತ. 
                   ನಮ್ಮ ಗ್ರಾಮ ಹಾಗೂ ಆಸುಪಾಸಿನ ಕ್ರೀಡಾಸ್ಪರ್ಧಿಗಳನ್ನು ಒಂದೇ ವೇದಿಕೆಯಲ್ಲಿ ಸೇರಿಸುವ ಸದುದ್ದೇಶದಿಂದ ಈ ಆನ್‌ಲೈನ್ ರೆಜಿಸ್ಟ್ರೇಷನ್ ಮತ್ತು ಮಾಲೀಕರ ಮಾಹಿತಿಯ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.
                 </p>
 
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className={`bg-white border border-[#EAECF0] rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 ${appTheme === 'spiderman' ? 'border-l-[#E53935]' : 'border-l-[#C89B3C]'}`}>
-                    <h3 className="font-display text-lg font-extrabold text-[#101828] pb-1 flex items-center space-x-2">
-                      <Flame size={18} className={appTheme === 'spiderman' ? 'text-[#E53935]' : 'text-[#C89B3C]'} />
+                  <div className={`border rounded-xl p-6 shadow-sm transition-all border-l-4 ${
+                    appTheme === 'spiderman' 
+                      ? 'bg-[#0F172A] border-[#E53935]/40 border-l-[#E53935] text-white spidey-card-hover' 
+                      : 'bg-white border-[#EAECF0] border-l-[#C89B3C]'
+                  }`}>
+                    <h3 className={`font-display text-lg font-extrabold pb-1 flex items-center space-x-2 ${appTheme === 'spiderman' ? 'text-white' : 'text-[#101828]'}`}>
+                      <Flame size={18} className={appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-[#C89B3C]'} />
                       <span> TOURNAMENT HIGHLIGHTS</span>
                     </h3>
-                    <ul className="space-y-2 text-[#344054] text-sm font-sans mt-3">
+                    <ul className={`space-y-2 text-sm font-sans mt-3 ${appTheme === 'spiderman' ? 'text-slate-300' : 'text-[#344054]'}`}>
                       <li><strong>📅 MATCH SCHEDULE:</strong> 08-08-2026 &amp; 09-08-2026</li>
                       <li><strong>📍 CENTRAL HOST VENUE:</strong> chapparadakallu ground, devanahalli</li>
                       <li><strong>🏏 FORMAT:</strong> 4 over wilson ball tournament</li>
                     </ul>
                   </div>
 
-                  <div className={`bg-white border border-[#EAECF0] rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 ${appTheme === 'spiderman' ? 'border-l-[#E53935]' : 'border-l-[#C89B3C]'} flex flex-col justify-between`}>
+                  <div className={`border rounded-xl p-6 shadow-sm transition-all border-l-4 flex flex-col justify-between ${
+                    appTheme === 'spiderman' 
+                      ? 'bg-[#0F172A] border-[#E53935]/40 border-l-[#E53935] text-white spidey-card-hover' 
+                      : 'bg-white border-[#EAECF0] border-l-[#C89B3C]'
+                  }`}>
                     <div>
-                      <h3 className="font-display text-lg font-extrabold text-[#101828] pb-1 flex items-center space-x-2">
-                        <Instagram size={18} className={appTheme === 'spiderman' ? 'text-[#E53935]' : 'text-[#C89B3C]'} />
+                      <h3 className={`font-display text-lg font-extrabold pb-1 flex items-center space-x-2 ${appTheme === 'spiderman' ? 'text-white' : 'text-[#101828]'}`}>
+                        <Instagram size={18} className={appTheme === 'spiderman' ? 'text-[#FF1744]' : 'text-[#C89B3C]'} />
                         <span> CONNECT ON INSTAGRAM</span>
                       </h3>
-                      <p className="text-[#667085] text-sm font-sans mt-3 leading-relaxed">
+                      <p className={`text-sm font-sans mt-3 leading-relaxed ${appTheme === 'spiderman' ? 'text-slate-300' : 'text-[#667085]'}`}>
                         Follow the official MCC Cricketers Instagram handle for live updates, squad listings, match videos, and behind-the-scenes coverage of the <strong>Bandhavya Trophy 2026</strong>!
                       </p>
                     </div>
@@ -2357,7 +2404,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         href="https://www.instagram.com/_mcc_cricketers?utm_source=qr&igsh=MTMwNWp1ZzhyaWp1Ng%3D%3D" 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className={`inline-flex items-center gap-2 ${appTheme === 'spiderman' ? 'bg-[#E53935] hover:bg-[#C62828] text-white border border-[#FF1744]/40' : 'bg-[#101828] hover:bg-[#1D2939] text-[#C89B3C] border border-[#C89B3C]/30'} font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md select-none hover:-translate-y-0.5`}
+                        className={`inline-flex items-center gap-2 ${appTheme === 'spiderman' ? 'bg-[#E53935] hover:bg-[#C62828] text-white border border-[#FF1744]/40 shadow-red-950/50' : 'bg-[#101828] hover:bg-[#1D2939] text-[#C89B3C] border border-[#C89B3C]/30'} font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md select-none hover:-translate-y-0.5`}
                       >
                         <Instagram size={14} className={appTheme === 'spiderman' ? 'text-white' : 'text-[#C89B3C]'} />
                         <span>FOLLOW @_MCC_CRICKETERS</span>
@@ -2367,7 +2414,9 @@ ${JSON.stringify(webhookPayload, null, 2)}
                 </div>
 
                 {/* OFFICIAL MATCH SCHEDULE SECTION */}
-                <div className="mt-8 bg-white border border-[#EAECF0] rounded-2xl p-5 md:p-8 shadow-sm text-[#1D2939] relative overflow-hidden">
+                <div className={`mt-8 border rounded-2xl p-5 md:p-8 shadow-sm relative overflow-hidden transition-all ${
+                  appTheme === 'spiderman' ? 'bg-[#0F172A] border-[#E53935]/40 text-white' : 'bg-white border-[#EAECF0] text-[#1D2939]'
+                }`}>
                   {/* Subtle Background Accent */}
                   <div className={`absolute top-0 right-0 w-96 h-96 ${appTheme === 'spiderman' ? 'bg-gradient-to-bl from-red-100/40 via-blue-50/20 to-transparent' : 'bg-gradient-to-bl from-amber-50/40 via-slate-50/20 to-transparent'} rounded-full blur-3xl pointer-events-none`}></div>
 
@@ -2908,17 +2957,22 @@ ${JSON.stringify(webhookPayload, null, 2)}
             {/* VIEW 2: OWNERS ARENA */}
             {activeTab === 'owners' && (
               <div className="space-y-6 animate-fade-in">
-                <div className="flex justify-between items-center border-b border-slate-200 pb-3 mb-6">
-                  <h2 className="font-display font-black text-2xl uppercase tracking-tight text-slate-900">
-                    🤝 Owners' Arena // ಫ್ರ್ಯಾಂಚೈಸ್ ಮಾಲೀಕರು
+                <div className={`flex justify-between items-center border-b pb-3 mb-6 ${appTheme === 'spiderman' ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <h2 className={`font-display font-black text-2xl uppercase tracking-tight flex items-center gap-2 ${appTheme === 'spiderman' ? 'text-white' : 'text-slate-900'}`}>
+                    <span>🤝 Owners' Arena // ಫ್ರ್ಯಾಂಚೈಸ್ ಮಾಲೀಕರು</span>
+                    {appTheme === 'spiderman' && <span className="text-[#FF1744] text-lg">🕷️</span>}
                   </h2>
-                  <span className="font-mono text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded font-bold">PAGE_02</span>
+                  <span className={`font-mono text-xs px-3 py-1 rounded font-bold ${appTheme === 'spiderman' ? 'bg-[#E53935] text-white' : 'bg-blue-100 text-blue-800'}`}>PAGE_02</span>
                 </div>
 
                 {/* Grid display of all Owners */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {owners.map(owner => (
-                    <div key={owner.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-6 relative shadow-sm hover:shadow-lg transition-all flex flex-col justify-between hover:-translate-y-1">
+                    <div key={owner.id} className={`rounded-2xl p-6 relative shadow-sm transition-all flex flex-col justify-between ${
+                      appTheme === 'spiderman' 
+                        ? 'bg-[#0F172A] border-2 border-[#E53935]/40 text-white spidey-card-hover animate-spidey-bounce' 
+                        : 'bg-slate-50 border border-slate-200 hover:shadow-lg hover:-translate-y-1'
+                    }`}>
                       {isAdminAuthenticated && (
                         <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
                           <button 
@@ -2947,7 +3001,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                               <img 
                                 src={portrait} 
                                 alt={owner.name}
-                                className="w-24 h-24 object-cover border-4 border-white shadow-md rounded-full"
+                                className={`w-24 h-24 object-cover border-4 ${appTheme === 'spiderman' ? 'border-[#E53935]' : 'border-white'} shadow-md rounded-full`}
                               />
                               {logo && (
                                 <img 
@@ -2958,20 +3012,22 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                 />
                               )}
                             </div>
-                            <h3 className="font-display font-extrabold text-slate-900 text-center text-lg mb-1">
+                            <h3 className={`font-display font-extrabold text-center text-lg mb-1 ${appTheme === 'spiderman' ? 'text-white' : 'text-slate-900'}`}>
                               {owner.name}
                             </h3>
-                            <div className="bg-blue-50 text-blue-700 text-center text-xs font-semibold py-1 rounded-full mb-3 border border-blue-200 uppercase">
+                            <div className={`text-center text-xs font-semibold py-1 rounded-full mb-3 border uppercase ${
+                              appTheme === 'spiderman' ? 'bg-[#E53935] text-white border-[#FF1744]/40 shadow-xs' : 'bg-blue-50 text-blue-700 border-blue-200'
+                            }`}>
                               👑 Owner: {owner.team_name}
                             </div>
-                            <p className="font-sans text-xs text-slate-600 text-center italic mb-4 leading-relaxed">
+                            <p className={`font-sans text-xs text-center italic mb-4 leading-relaxed ${appTheme === 'spiderman' ? 'text-slate-300' : 'text-slate-600'}`}>
                               "{owner.bio || 'Representing regional cricketing brilliance.'}"
                             </p>
                           </div>
                         );
                       })()}
-                      <div className="border-t border-slate-200 pt-3 text-center">
-                        <span className="font-mono text-[11px] text-slate-500 bg-slate-200/50 px-3 py-1 rounded-full">📞 {owner.contact_info || "No Contact filed"}</span>
+                      <div className={`border-t pt-3 text-center ${appTheme === 'spiderman' ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <span className={`font-mono text-[11px] px-3 py-1 rounded-full ${appTheme === 'spiderman' ? 'bg-[#1A237E]/60 text-slate-200 border border-[#1A237E]' : 'text-slate-500 bg-slate-200/50'}`}>📞 {owner.contact_info || "No Contact filed"}</span>
                       </div>
                     </div>
                   ))}
