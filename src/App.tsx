@@ -24,7 +24,18 @@ import {
   Landmark,
   Check,
   Edit3,
-  Instagram
+  Instagram,
+  Calendar,
+  Clock,
+  MapPin,
+  Trophy,
+  Swords,
+  ChevronRight,
+  ChevronDown,
+  Sparkles,
+  Award,
+  RotateCcw,
+  Save
 } from 'lucide-react';
 
 // ==============================================================================
@@ -246,6 +257,444 @@ const TEAMS_CONFIG: TeamConfig[] = [
   { name: "MNS Kings", roster: [47, 96, 61, 34, 59, 27, 35, 37, 60, 82], ownerNotPlaying: true }
 ];
 
+// ==============================================================================
+// MATCH SCHEDULE CONFIGURATION (BANDHAVYA TROPHY 2026)
+// ==============================================================================
+export interface MatchScheduleItem {
+  matchNumber: number;
+  day: 'day1' | 'day2';
+  date: string; // '8/8/2026' or '9/8/2026'
+  stage: 'league1' | 'league2' | 'league3' | 'playoffs';
+  stageNameEn: string;
+  stageNameKn: string;
+  timeSlot: string;
+  team1: string;
+  team2: string;
+  highlight?: boolean;
+  matchType?: 'regular' | 'qualifier1' | 'qualifier2' | 'finals';
+  winner?: string;
+  notes?: string;
+}
+
+export const SCHEDULE_TEAM_PRESETS = {
+  registered: [
+    "P Square Titans",
+    "ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್",
+    "ಕೊಂಡ boys",
+    "Jyothipura Warriors",
+    "NDC",
+    "Royal Mirage",
+    "ವಿಷ್ಣುದಾದ",
+    "ಶ್ರೀ ವಿನಾಯಕ ಗೆಳೆಯರ ಬಳಗ",
+    "Koira Challengers",
+    "MCC legends",
+    "Classic Royals MCC",
+    "MNS Kings",
+  ],
+  brackets: [
+    "1ST MATCH WINNER",
+    "1ST MATCH LOSER",
+    "2ND MATCH WINNER",
+    "2ND MATCH LOSER",
+    "3RD MATCH WINNER",
+    "3RD MATCH LOSER",
+    "4TH MATCH WINNER",
+    "4TH MATCH LOSER",
+    "5TH MATCH WINNER",
+    "5TH MATCH LOSER",
+    "6TH MATCH WINNER",
+    "6TH MATCH LOSER",
+    "QUALIFIED TEAM 1",
+    "QUALIFIED TEAM 2",
+    "QUALIFIED TEAM 3",
+    "WINNER OF QUALIFIER 1",
+    "LOSER OF QUALIFIER 1",
+    "WINNER OF QUALIFIER 2",
+  ],
+  tbd: [
+    "TO BE ANNOUNCED",
+    "DECIDED AFTER DAY 1",
+  ]
+};
+
+function TeamSelectInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  const allPresets = [
+    ...SCHEDULE_TEAM_PRESETS.registered,
+    ...SCHEDULE_TEAM_PRESETS.brackets,
+    ...SCHEDULE_TEAM_PRESETS.tbd,
+  ];
+
+  const isPreset = allPresets.includes(value);
+  const [showCustomInput, setShowCustomInput] = useState(!isPreset && value !== "");
+
+  return (
+    <div>
+      <label className="block text-[9px] font-mono font-bold text-slate-500 uppercase mb-0.5">
+        {label}
+      </label>
+      <select
+        value={showCustomInput ? "__custom__" : value}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (val === "__custom__") {
+            setShowCustomInput(true);
+          } else {
+            setShowCustomInput(false);
+            onChange(val);
+          }
+        }}
+        className="w-full bg-white border border-slate-300 rounded p-1.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 mb-1"
+      >
+        <optgroup label="📋 REGISTRATION TEAMS (12 TEAMS)">
+          {SCHEDULE_TEAM_PRESETS.registered.map((t) => (
+            <option key={`reg-${t}`} value={t}>
+              {t}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="🏆 BRACKETS & QUALIFIERS (DEFAULT)">
+          {SCHEDULE_TEAM_PRESETS.brackets.map((b) => (
+            <option key={`bra-${b}`} value={b}>
+              {b}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="⏳ TO BE ANNOUNCED / TBD">
+          {SCHEDULE_TEAM_PRESETS.tbd.map((tbd) => (
+            <option key={`tbd-${tbd}`} value={tbd}>
+              {tbd}
+            </option>
+          ))}
+        </optgroup>
+        <option value="__custom__">✏️ Custom Team Name...</option>
+      </select>
+
+      {showCustomInput && (
+        <input
+          type="text"
+          value={value}
+          placeholder="Enter custom team name..."
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full bg-amber-50 border border-amber-300 rounded p-1.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500"
+        />
+      )}
+    </div>
+  );
+}
+
+function MatchTeamBox({
+  teamName,
+  winnerName,
+  defaultClasses = "bg-white border-slate-200 text-slate-900",
+}: {
+  teamName: string;
+  winnerName?: string;
+  defaultClasses?: string;
+}) {
+  const hasWinner = Boolean(winnerName && winnerName.trim() !== "");
+  const isWinner = hasWinner && winnerName!.trim().toLowerCase() === teamName.trim().toLowerCase();
+  const isRunnerUp = hasWinner && !isWinner;
+
+  if (isWinner) {
+    return (
+      <div 
+        style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+        className="relative font-sans font-black text-xs md:text-sm uppercase tracking-tight py-2 px-2.5 rounded-lg bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 text-white border-2 border-emerald-400 min-h-[48px] flex items-center justify-center text-center leading-tight shadow-md ring-2 ring-emerald-300/80 scale-[1.02] transition-all"
+      >
+        <span className="absolute -top-2.5 -right-1 bg-amber-400 text-slate-950 text-[9px] font-mono font-black px-1.5 py-0.5 rounded-full border border-amber-500 shadow-xs flex items-center gap-0.5 z-10">
+          🏆 WINNER
+        </span>
+        <span className="drop-shadow-xs">{teamName}</span>
+      </div>
+    );
+  }
+
+  if (isRunnerUp) {
+    return (
+      <div 
+        style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+        className="font-sans font-bold text-xs md:text-sm uppercase tracking-tight py-2 px-2.5 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 min-h-[48px] flex items-center justify-center text-center leading-tight opacity-60 line-through decoration-rose-400/80"
+      >
+        <span>{teamName}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div 
+      style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+      className={`font-sans font-black text-xs md:text-sm uppercase tracking-tight py-2 px-2.5 rounded-lg border min-h-[48px] flex items-center justify-center text-center leading-tight shadow-xs ${defaultClasses}`}
+    >
+      <span>{teamName}</span>
+    </div>
+  );
+}
+
+const DEFAULT_MATCH_SCHEDULE: MatchScheduleItem[] = [
+  // DAY 1 (8/8/2026) - LEAGUE STAGE 1 (Matches 1-6)
+  {
+    matchNumber: 1,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '08:30 AM - 09:15 AM',
+    team1: 'ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್',
+    team2: 'MNS KINGS'
+  },
+  {
+    matchNumber: 2,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '09:15 AM - 10:00 AM',
+    team1: 'KOIRA CHALLENGE',
+    team2: 'MCC LEGENDS'
+  },
+  {
+    matchNumber: 3,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '10:00 AM - 10:45 AM',
+    team1: 'JYOTIPURA WARRIORS',
+    team2: 'NDC'
+  },
+  {
+    matchNumber: 4,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '10:45 AM - 11:30 AM',
+    team1: 'ROYAL MIRAGE',
+    team2: 'ಶ್ರೀ ವಿನಾಯಕ ಗೆಳೆಯರ ಬಳಗ'
+  },
+  {
+    matchNumber: 5,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '11:30 AM - 12:15 PM',
+    team1: 'ROYAL CLASSIC',
+    team2: 'ಕೊಂಡ BOYS'
+  },
+  {
+    matchNumber: 6,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league1',
+    stageNameEn: 'LEAGUE STAGE 1',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+    timeSlot: '12:15 PM - 01:00 PM',
+    team1: 'P SQUARE TITANS',
+    team2: 'ವಿಷ್ಣುದಾದ'
+  },
+
+  // DAY 1 (8/8/2026) - LEAGUE STAGE 2 (Matches 7-12)
+  {
+    matchNumber: 7,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '01:30 PM - 02:15 PM',
+    team1: '1ST MATCH LOSER',
+    team2: '2ND MATCH LOSER'
+  },
+  {
+    matchNumber: 8,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '02:15 PM - 03:00 PM',
+    team1: '1ST MATCH WINNER',
+    team2: '2ND MATCH WINNER',
+    highlight: true
+  },
+  {
+    matchNumber: 9,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '03:00 PM - 03:45 PM',
+    team1: '3RD MATCH LOSER',
+    team2: '4TH MATCH LOSER'
+  },
+  {
+    matchNumber: 10,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '03:45 PM - 04:30 PM',
+    team1: '3RD MATCH WINNER',
+    team2: '4TH MATCH WINNER',
+    highlight: true
+  },
+  {
+    matchNumber: 11,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '04:30 PM - 05:15 PM',
+    team1: '5TH MATCH LOSER',
+    team2: '6TH MATCH LOSER'
+  },
+  {
+    matchNumber: 12,
+    day: 'day1',
+    date: '8/8/2026',
+    stage: 'league2',
+    stageNameEn: 'LEAGUE STAGE 2',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೨',
+    timeSlot: '05:15 PM - 06:00 PM',
+    team1: '5TH MATCH WINNER',
+    team2: '6TH MATCH WINNER'
+  },
+
+  // DAY 2 (9/8/2026) - LEAGUE STAGE 3 (Matches 13-18) [Decided later / Editable by Admin]
+  {
+    matchNumber: 13,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '08:30 AM - 09:15 AM',
+    team1: '7TH MATCH WINNER',
+    team2: '8TH MATCH LOSER',
+    notes: 'Editable by Admin'
+  },
+  {
+    matchNumber: 14,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '09:15 AM - 10:00 AM',
+    team1: '9TH MATCH WINNER',
+    team2: '10TH MATCH LOSER',
+    notes: 'Editable by Admin'
+  },
+  {
+    matchNumber: 15,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '10:00 AM - 10:45 AM',
+    team1: '11TH MATCH WINNER',
+    team2: '12TH MATCH LOSER',
+    notes: 'Editable by Admin'
+  },
+  {
+    matchNumber: 16,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '10:45 AM - 11:30 AM',
+    team1: 'GROUP A POOL MATCH',
+    team2: 'GROUP B POOL MATCH',
+    notes: 'Editable by Admin'
+  },
+  {
+    matchNumber: 17,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '11:30 AM - 12:15 PM',
+    team1: 'GROUP C POOL MATCH',
+    team2: 'GROUP D POOL MATCH',
+    notes: 'Editable by Admin'
+  },
+  {
+    matchNumber: 18,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'league3',
+    stageNameEn: 'LEAGUE STAGE 3',
+    stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)',
+    timeSlot: '12:15 PM - 01:00 PM',
+    team1: 'LEAGUE POOL DECIDER A',
+    team2: 'LEAGUE POOL DECIDER B',
+    notes: 'Editable by Admin'
+  },
+
+  // DAY 2 (9/8/2026) - PLAYOFFS & FINALS (Matches 19-21)
+  {
+    matchNumber: 19,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'playoffs',
+    stageNameEn: 'QUALIFIER 1',
+    stageNameKn: 'ಕ್ವಾಲಿಫೈಯರ್ ೧',
+    timeSlot: '02:00 PM - 03:00 PM',
+    team1: 'QUALIFIED TEAM 1',
+    team2: 'QUALIFIED TEAM 2',
+    matchType: 'qualifier1',
+    highlight: true,
+    notes: 'Winner advances directly to GRAND FINALS; Loser plays Qualifier 2'
+  },
+  {
+    matchNumber: 20,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'playoffs',
+    stageNameEn: 'QUALIFIER 2 / ELIMINATOR',
+    stageNameKn: 'ಕ್ವಾಲಿಫೈಯರ್ ೨ / ಎಲಿಮಿನೇಟರ್',
+    timeSlot: '03:15 PM - 04:15 PM',
+    team1: 'LOSER OF QUALIFIER 1',
+    team2: 'QUALIFIED TEAM 3',
+    matchType: 'qualifier2',
+    notes: 'Winner advances to GRAND FINALS; Loser is eliminated'
+  },
+  {
+    matchNumber: 21,
+    day: 'day2',
+    date: '9/8/2026',
+    stage: 'playoffs',
+    stageNameEn: 'GRAND FINALS',
+    stageNameKn: 'ಮಹಾ ಫೈನಲ್ಸ್ - 🏆 ಬಿರುದಿನ ಸಮರ',
+    timeSlot: '04:45 PM - 06:15 PM',
+    team1: 'WINNER OF QUALIFIER 1',
+    team2: 'WINNER OF QUALIFIER 2',
+    matchType: 'finals',
+    highlight: true,
+    notes: '🏆 Bandhavya Trophy 2026 Championship Match'
+  }
+];
+
 const getOwnerPhotos = (photoUrl: string) => {
   if (!photoUrl) {
     return {
@@ -330,6 +779,42 @@ export default function App() {
   // Navigation State
   const [activeTab, setActiveTab] = useState<'home' | 'owners' | 'teams' | 'register' | 'players' | 'admin'>('home');
   const [selectedTeamName, setSelectedTeamName] = useState<string | null>(null);
+  const [scheduleStageFilter, setScheduleStageFilter] = useState<'day1' | 'league3' | 'playoffs'>('day1');
+  const [isCandidatesDirectoryOpen, setIsCandidatesDirectoryOpen] = useState(false);
+
+  // Match Schedule State backed by localStorage
+  const [matchSchedule, setMatchSchedule] = useState<MatchScheduleItem[]>(() => {
+    const saved = localStorage.getItem("mcc_match_schedule_2026");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+    return DEFAULT_MATCH_SCHEDULE;
+  });
+
+  const handleUpdateSchedule = (matchNumOrList: number | MatchScheduleItem[], partial?: Partial<MatchScheduleItem>) => {
+    if (Array.isArray(matchNumOrList)) {
+      setMatchSchedule(matchNumOrList);
+      localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(matchNumOrList));
+    } else if (typeof matchNumOrList === 'number' && partial) {
+      const updated = matchSchedule.map(m => m.matchNumber === matchNumOrList ? { ...m, ...partial } : m);
+      setMatchSchedule(updated);
+      localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(updated));
+    }
+  };
+
+  const handleResetSchedule = () => {
+    if (confirm("Reset match schedule to default 21 fixtures?")) {
+      setMatchSchedule(DEFAULT_MATCH_SCHEDULE);
+      localStorage.removeItem("mcc_match_schedule_2026");
+    }
+  };
 
   // Teams config state backed by localStorage
   const [teamsData, setTeamsData] = useState<TeamConfig[]>(() => {
@@ -1739,7 +2224,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-blue-600">
                     <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
                       <Flame size={18} className="text-blue-600" />
-                      <span>🏆 TOURNAMENT HIGHLIGHTS</span>
+                      <span> TOURNAMENT HIGHLIGHTS</span>
                     </h3>
                     <ul className="space-y-2 text-slate-750 text-sm font-sans mt-3">
                       <li><strong>📅 MATCH SCHEDULE:</strong> 08-08-2026 &amp; 09-08-2026</li>
@@ -1752,7 +2237,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                     <div>
                       <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
                         <Instagram size={18} className="text-pink-600" />
-                        <span>📸 CONNECT ON INSTAGRAM</span>
+                        <span> CONNECT ON INSTAGRAM</span>
                       </h3>
                       <p className="text-slate-600 text-sm font-sans mt-3 leading-relaxed">
                         Follow the official MCC Cricketers Instagram handle for live updates, squad listings, match videos, and behind-the-scenes coverage of the <strong>Bandhavya Trophy 2026</strong>!
@@ -1770,6 +2255,513 @@ ${JSON.stringify(webhookPayload, null, 2)}
                       </a>
                     </div>
                   </div>
+                </div>
+
+                {/* OFFICIAL MATCH SCHEDULE SECTION */}
+                <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-5 md:p-8 shadow-sm text-slate-900 relative overflow-hidden">
+                  {/* Subtle Background Accent */}
+                  <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-blue-50/60 via-indigo-50/30 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+
+                  {/* Header */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200 relative z-10">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5">
+                          <Swords size={12} className="text-blue-600" />
+                          OFFICIAL FIXTURES
+                        </span>
+                        <span className="text-xs text-slate-500 font-mono font-bold tracking-wider">
+                          MCC BANDHAVYA TROPHY 2026
+                        </span>
+                      </div>
+                      <h3 className="font-sans font-black text-2xl md:text-3xl text-slate-900 tracking-tight flex items-center gap-2.5">
+                        <span className="text-amber-500">⚡</span>
+                        <span style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}>
+                          ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026 — ಪಂದ್ಯದ ವೇಳಾಪಟ್ಟಿ
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-600 font-sans mt-1">
+                        Match Schedule: Day 1 (8/8/26 - League 1 &amp; 2) | Day 2 (9/8/26 - League 3 &amp; Playoffs)
+                      </p>
+                    </div>
+
+                    {/* Stage Filter Buttons */}
+                    <div className="flex flex-wrap items-center gap-2 bg-slate-200/80 p-2 rounded-2xl border border-slate-300/80 shadow-inner my-2">
+                      <button
+                        type="button"
+                        onClick={() => setScheduleStageFilter('day1')}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                          scheduleStageFilter === 'day1'
+                            ? 'bg-emerald-600 text-white border-emerald-700 shadow-md ring-2 ring-emerald-400/40 scale-[1.02]'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-900 hover:border-emerald-300'
+                        }`}
+                      >
+                        <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'day1' ? 'bg-white animate-pulse' : 'bg-emerald-500'}`}></span>
+                        <span>DAY 1: LEAGUE 1 &amp; 2</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setScheduleStageFilter('league3')}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                          scheduleStageFilter === 'league3'
+                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-md ring-2 ring-indigo-400/40 scale-[1.02]'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 hover:text-indigo-900 hover:border-indigo-300'
+                        }`}
+                      >
+                        <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'league3' ? 'bg-white animate-pulse' : 'bg-indigo-500'}`}></span>
+                        <span>DAY 2: LEAGUE 3 (TBD)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setScheduleStageFilter('playoffs')}
+                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                          scheduleStageFilter === 'playoffs'
+                            ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-md ring-2 ring-amber-400/50 scale-[1.02]'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50 hover:text-amber-900 hover:border-amber-300'
+                        }`}
+                      >
+                        <span className="text-sm">🏆</span>
+                        <span>PLAYOFFS &amp; FINALS</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isAdminAuthenticated) {
+                            setActiveTab('admin');
+                          } else {
+                            const pass = prompt("🔐 Enter Admin Password (MCC Admin) to edit schedule:");
+                            if (pass === ADMIN_PASS) {
+                              setIsAdminAuthenticated(true);
+                              setActiveTab('admin');
+                            } else if (pass !== null) {
+                              alert("❌ Incorrect password.");
+                            }
+                          }
+                        }}
+                        className="ml-auto px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-700 shadow-xs cursor-pointer transition-all flex items-center gap-1.5 uppercase"
+                      >
+                        <Lock size={12} className="text-amber-400" />
+                        <span>Edit Schedule</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tournament Metadata Bar */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3.5 my-5 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-mono relative z-10">
+                    <div className="flex items-center gap-2.5 text-slate-700">
+                      <Calendar size={16} className="text-amber-600 shrink-0" />
+                      <div>
+                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">DATES / ದಿನಾಂಕ</span>
+                        <span className="font-bold text-slate-900 text-xs">8/8/26 &amp; 9/8/26</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-slate-700">
+                      <MapPin size={16} className="text-emerald-600 shrink-0" />
+                      <div>
+                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">PLACE / ಸ್ಥಳ</span>
+                        <span className="font-bold text-slate-900 text-xs">Chapparadakallu</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-slate-700">
+                      <Trophy size={16} className="text-blue-600 shrink-0" />
+                      <div>
+                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">ORGANIZER / ಆಯೋಜಕರು</span>
+                        <span className="font-bold text-slate-900 text-xs">MCC JUNIORS</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-slate-700">
+                      <Clock size={16} className="text-indigo-600 shrink-0" />
+                      <div>
+                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">TIMINGS / ಸಮಯ</span>
+                        <span className="font-bold text-slate-900 text-xs">8:30 AM – 6:30 PM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* VISUAL PLAYOFF BRACKET GUI */}
+                  {scheduleStageFilter === 'playoffs' && (
+                    <div className="mb-8 bg-gradient-to-br from-amber-50/80 via-white to-blue-50/80 border-2 border-amber-300 rounded-2xl p-5 md:p-6 shadow-sm relative overflow-hidden">
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-amber-200">
+                        <div className="flex items-center gap-2">
+                          <Trophy size={20} className="text-amber-600" />
+                          <h4 
+                            style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+                            className="font-sans text-base md:text-lg font-black uppercase text-amber-900 tracking-tight flex items-center gap-2"
+                          >
+                            🏆 DAY 2 PLAYOFF &amp; FINALS BRACKET // ಪ್ಲೇಆಫ್ಸ್ ಮತ್ತು ಫೈನಲ್ಸ್ ನಕ್ಷೆ
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-mono font-extrabold bg-amber-400 text-slate-950 px-3 py-1 rounded-full uppercase">
+                          MATCHES 19, 20 &amp; 21
+                        </span>
+                      </div>
+
+                      {/* Bracket Grid GUI */}
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 relative z-10">
+                        {/* QUALIFIER 1 CARD */}
+                        <div className="bg-white border-2 border-blue-300 rounded-xl p-4 shadow-xs relative flex flex-col justify-between">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="bg-blue-600 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded uppercase">
+                              MATCH #19 • QUALIFIER 1
+                            </span>
+                            <span className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1">
+                              <Clock size={11} className="text-blue-600" />
+                              02:00 PM - 03:00 PM
+                            </span>
+                          </div>
+                          
+                          <div className="my-2 space-y-2">
+                            {(() => {
+                              const match19 = matchSchedule.find(m => m.matchNumber === 19);
+                              const team1Name = match19?.team1 || "QUALIFIED TEAM 1";
+                              const team2Name = match19?.team2 || "QUALIFIED TEAM 2";
+                              const winnerName = match19?.winner;
+
+                              return (
+                                <>
+                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
+                                  <div className="text-center font-mono font-black text-[10px] text-amber-600">VS</div>
+                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
+                                  
+                                  {winnerName && (
+                                    <div className="mt-2 text-center bg-emerald-100 text-emerald-950 border border-emerald-300 font-mono font-black text-[11px] py-1 px-2 rounded-lg flex items-center justify-center gap-1 shadow-2xs">
+                                      <Trophy size={13} className="text-amber-500 fill-amber-400" />
+                                      <span>WINNER: {winnerName}</span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+
+                          <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[10px] font-mono">
+                            <div className="flex items-center gap-1 text-emerald-700 bg-emerald-50 p-1.5 rounded border border-emerald-200">
+                              <Sparkles size={12} className="shrink-0" />
+                              <span>WINNER &rarr; Advances to GRAND FINALS</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-amber-800 bg-amber-50 p-1.5 rounded border border-amber-200">
+                              <RotateCcw size={12} className="shrink-0" />
+                              <span>LOSER &rarr; Plays Qualifier 2</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* QUALIFIER 2 CARD */}
+                        <div className="bg-white border-2 border-indigo-300 rounded-xl p-4 shadow-xs relative flex flex-col justify-between">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="bg-indigo-600 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded uppercase">
+                              MATCH #20 • QUALIFIER 2
+                            </span>
+                            <span className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1">
+                              <Clock size={11} className="text-indigo-600" />
+                              03:15 PM - 04:15 PM
+                            </span>
+                          </div>
+
+                          <div className="my-2 space-y-2">
+                            {(() => {
+                              const match20 = matchSchedule.find(m => m.matchNumber === 20);
+                              const team1Name = match20?.team1 || "LOSER OF QUALIFIER 1";
+                              const team2Name = match20?.team2 || "QUALIFIED TEAM 3";
+                              const winnerName = match20?.winner;
+
+                              return (
+                                <>
+                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-amber-50/70 border-amber-200 text-amber-900" />
+                                  <div className="text-center font-mono font-black text-[10px] text-indigo-600">VS</div>
+                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
+
+                                  {winnerName && (
+                                    <div className="mt-2 text-center bg-emerald-100 text-emerald-950 border border-emerald-300 font-mono font-black text-[11px] py-1 px-2 rounded-lg flex items-center justify-center gap-1 shadow-2xs">
+                                      <Trophy size={13} className="text-amber-500 fill-amber-400" />
+                                      <span>WINNER: {winnerName}</span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+
+                          <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[10px] font-mono">
+                            <div className="flex items-center gap-1 text-emerald-700 bg-emerald-50 p-1.5 rounded border border-emerald-200">
+                              <Sparkles size={12} className="shrink-0" />
+                              <span>WINNER &rarr; Advances to GRAND FINALS</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-rose-700 bg-rose-50 p-1.5 rounded border border-rose-200">
+                              <X size={12} className="shrink-0" />
+                              <span>LOSER &rarr; Eliminated</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* GRAND FINALS CARD */}
+                        <div className="bg-gradient-to-b from-amber-50 to-white border-2 border-amber-400 rounded-xl p-4 shadow-md relative flex flex-col justify-between">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="bg-amber-500 text-slate-950 font-mono font-extrabold text-[10px] px-2 py-0.5 rounded uppercase flex items-center gap-1">
+                              <Trophy size={11} />
+                              MATCH #21 • GRAND FINALS
+                            </span>
+                            <span className="text-[10px] font-mono font-bold text-slate-700 flex items-center gap-1">
+                              <Clock size={11} className="text-amber-600" />
+                              04:45 PM - 06:15 PM
+                            </span>
+                          </div>
+
+                          <div className="my-2 space-y-2">
+                            {(() => {
+                              const match21 = matchSchedule.find(m => m.matchNumber === 21);
+                              const team1Name = match21?.team1 || "WINNER OF QUALIFIER 1";
+                              const team2Name = match21?.team2 || "WINNER OF QUALIFIER 2";
+                              const winnerName = match21?.winner;
+
+                              return (
+                                <>
+                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-amber-100/80 border-amber-300 text-amber-950 font-bold" />
+                                  <div className="text-center font-mono font-black text-xs text-amber-700">VS</div>
+                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-emerald-100/80 border-emerald-300 text-emerald-950 font-bold" />
+
+                                  {winnerName && (
+                                    <div className="mt-3 text-center bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-slate-950 border-2 border-amber-500 font-mono font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md animate-pulse">
+                                      <Trophy size={16} className="text-amber-800 fill-amber-700" />
+                                      <span>TOURNAMENT CHAMPION: {winnerName}</span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+
+                          <div className="mt-2 pt-2 border-t border-amber-200/80 space-y-1 text-[10px] font-mono">
+                            <div className="flex items-center gap-1 text-amber-900 bg-amber-100/80 p-1.5 rounded-lg border border-amber-300 font-bold">
+                              <Trophy size={12} className="shrink-0 text-amber-600 fill-amber-400" />
+                              <span>WINNER &rarr; KCL 2026 CHAMPION 🏆</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* DAY 1: LEAGUE STAGE 1 (Matches 1-6) */}
+                  {scheduleStageFilter === 'day1' && (
+                    <div>
+                      {/* Header Banner - League Stage 1 */}
+                      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-50/60 to-white border border-emerald-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse ring-4 ring-emerald-200/60"></div>
+                          <div>
+                            <h4 
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-emerald-900 tracking-wider flex items-center gap-2"
+                            >
+                              🏏 DAY 1 — LEAGUE STAGE 1 // ಲೀಗ್ ಹಂತ ೧
+                            </h4>
+                            <p className="text-[11px] text-emerald-700/90 font-mono">
+                              Saturday, August 8, 2026 • Opening Qualification Fixtures
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-black bg-emerald-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-emerald-700 uppercase">
+                          MATCHES 1 – 6
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {matchSchedule.filter(m => m.stage === 'league1').map(match => (
+                          <div 
+                            key={`match-${match.matchNumber}`}
+                            className={`bg-white hover:bg-emerald-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-emerald-400 bg-emerald-50/20 ring-2 ring-emerald-300/60' : 'border-emerald-100/90 hover:border-emerald-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="bg-emerald-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                                MATCH #{match.matchNumber}
+                                {match.winner && match.winner.trim() !== '' && (
+                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                )}
+                              </span>
+                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-emerald-50/80 px-2.5 py-1 rounded-lg border border-emerald-200/80 shadow-2xs">
+                                <Clock size={12} className="text-emerald-600" />
+                                {match.timeSlot}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1 text-center">
+                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-emerald-50/40 border-emerald-200/80 text-emerald-950" />
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-amber-300">
+                                VS
+                              </div>
+                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-emerald-50/40 border-emerald-200/80 text-emerald-950" />
+                            </div>
+
+                            {match.winner && match.winner.trim() !== '' && (
+                              <div className="mt-2.5 pt-2 border-t border-emerald-200/80 flex items-center justify-between text-[11px] font-mono bg-emerald-100/80 px-2.5 py-1.5 rounded-xl border border-emerald-300">
+                                <span className="text-emerald-950 font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                                  <span>MATCH WINNER:</span>
+                                </span>
+                                <span className="font-black text-emerald-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-emerald-400 shadow-2xs">
+                                  {match.winner}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* DAY 1: LEAGUE STAGE 2 (Matches 7-12) */}
+                  {scheduleStageFilter === 'day1' && (
+                    <div className="mt-8">
+                      {/* Header Banner - League Stage 2 */}
+                      <div className="bg-gradient-to-r from-sky-500/10 via-blue-50/60 to-white border border-blue-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-3 h-3 rounded-full bg-blue-600 animate-pulse ring-4 ring-blue-200/60"></div>
+                          <div>
+                            <h4 
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-blue-900 tracking-wider flex items-center gap-2"
+                            >
+                              ⚡ DAY 1 — LEAGUE STAGE 2 // ಲೀಗ್ ಹಂತ ೨
+                            </h4>
+                            <p className="text-[11px] text-blue-700/90 font-mono">
+                              Saturday, August 8, 2026 • Winners & Losers Bracket Matches
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-black bg-blue-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-blue-700 uppercase">
+                          MATCHES 7 – 12
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {matchSchedule.filter(m => m.stage === 'league2').map(match => (
+                          <div 
+                            key={`match-${match.matchNumber}`}
+                            className={`bg-white hover:bg-blue-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-blue-400 bg-blue-50/20 ring-2 ring-blue-300/60' : 'border-blue-100/90 hover:border-blue-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="bg-blue-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                                MATCH #{match.matchNumber}
+                                {match.winner && match.winner.trim() !== '' && (
+                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                )}
+                              </span>
+                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/80 shadow-2xs">
+                                <Clock size={12} className="text-blue-600" />
+                                {match.timeSlot}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1 text-center">
+                              <MatchTeamBox 
+                                teamName={match.team1} 
+                                winnerName={match.winner} 
+                                defaultClasses={match.team1.includes('WINNER') ? 'text-emerald-900 bg-emerald-50/70 border-emerald-300' : match.team1.includes('LOSER') ? 'text-amber-900 bg-amber-50/70 border-amber-300' : 'text-blue-950 border-blue-200/80 bg-blue-50/40'} 
+                              />
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-blue-300">
+                                VS
+                              </div>
+                              <MatchTeamBox 
+                                teamName={match.team2} 
+                                winnerName={match.winner} 
+                                defaultClasses={match.team2.includes('WINNER') ? 'text-emerald-900 bg-emerald-50/70 border-emerald-300' : match.team2.includes('LOSER') ? 'text-amber-900 bg-amber-50/70 border-amber-300' : 'text-blue-950 border-blue-200/80 bg-blue-50/40'} 
+                              />
+                            </div>
+
+                            {match.winner && match.winner.trim() !== '' && (
+                              <div className="mt-2.5 pt-2 border-t border-blue-200/80 flex items-center justify-between text-[11px] font-mono bg-blue-100/80 px-2.5 py-1.5 rounded-xl border border-blue-300">
+                                <span className="text-blue-950 font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                                  <span>MATCH WINNER:</span>
+                                </span>
+                                <span className="font-black text-blue-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-blue-400 shadow-2xs">
+                                  {match.winner}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* DAY 2: LEAGUE STAGE 3 (Matches 13-18 - DECIDED LATER / ADMIN EDITABLE) */}
+                  {scheduleStageFilter === 'league3' && (
+                    <div className="mt-8">
+                      {/* Header Banner - League Stage 3 */}
+                      <div className="bg-gradient-to-r from-indigo-500/10 via-purple-50/60 to-white border border-indigo-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-3 h-3 rounded-full bg-indigo-600 animate-pulse ring-4 ring-indigo-200/60"></div>
+                          <div>
+                            <h4 
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-indigo-950 tracking-wider flex items-center gap-2"
+                            >
+                              🔥 DAY 2 — LEAGUE STAGE 3 // ಲೀಗ್ ಹಂತ ೩
+                            </h4>
+                            <p className="text-[11px] text-indigo-700/90 font-mono">
+                              Sunday, August 9, 2026 • Final Group Elimination & Qualification Matches
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-black bg-indigo-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-indigo-700 uppercase">
+                          MATCHES 13 – 18
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {matchSchedule.filter(m => m.stage === 'league3').map(match => (
+                          <div 
+                            key={`match-${match.matchNumber}`}
+                            className={`bg-white hover:bg-indigo-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-indigo-400 bg-indigo-50/20 ring-2 ring-indigo-300/60' : 'border-indigo-100/90 hover:border-indigo-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="bg-indigo-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                                MATCH #{match.matchNumber}
+                                {match.winner && match.winner.trim() !== '' && (
+                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                )}
+                              </span>
+                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-indigo-50/80 px-2.5 py-1 rounded-lg border border-indigo-200/80 shadow-2xs">
+                                <Clock size={12} className="text-indigo-600" />
+                                {match.timeSlot}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1 text-center">
+                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-indigo-50/40 border-indigo-200/80 text-indigo-950" />
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-indigo-300">
+                                VS
+                              </div>
+                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-indigo-50/40 border-indigo-200/80 text-indigo-950" />
+                            </div>
+
+                            {match.winner && match.winner.trim() !== '' && (
+                              <div className="mt-2.5 pt-2 border-t border-indigo-200/80 flex items-center justify-between text-[11px] font-mono bg-indigo-100/80 px-2.5 py-1.5 rounded-xl border border-indigo-300">
+                                <span className="text-indigo-950 font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                                  <span>MATCH WINNER:</span>
+                                </span>
+                                <span className="font-black text-indigo-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-indigo-400 shadow-2xs">
+                                  {match.winner}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="border border-amber-200 bg-amber-50 rounded-xl p-6 flex flex-col gap-2 shadow-sm text-slate-800 text-xs mt-6">
@@ -3574,128 +4566,352 @@ ${JSON.stringify(webhookPayload, null, 2)}
                       })()}
                     </div>
 
-                    <div className="space-y-4">
-                      <div className="flex flex-col md:flex-row md:justify-between md:items-center border-b border-slate-200 pb-3 gap-3">
-                        <h3 className="font-display font-extrabold text-slate-900 text-lg uppercase tracking-tight">
-                          📊 COMPLETE MASTER CANDIDATES DIRECTORY
-                        </h3>
-                        <button 
-                          onClick={exportToCSVMock}
-                          className="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-[#00f0ff] hover:text-black transition-all flex items-center space-x-2 select-none cursor-pointer shadow-md"
-                        >
-                          <Download size={14} />
-                          <span>CSV INSTANT EXPORT</span>
-                        </button>
-                      </div>
-
-                      {/* Complete tabular logs */}
-                      <div className="overflow-hidden border border-slate-200 rounded-2xl shadow-sm">
-                        <table className="w-full text-left bg-white text-[11px]">
-                          <thead>
-                            <tr className="bg-slate-900 text-white uppercase font-bold border-b border-slate-200">
-                              <th className="p-3">AVATAR</th>
-                              <th className="p-3">CODE</th>
-                              <th className="p-3">NAME</th>
-                              <th className="p-3">CONTACT (PHONE)</th>
-                              <th className="p-3 tracking-wider text-xs">AADHAAR SECURE</th>
-                              <th className="p-3">SIZE</th>
-                              <th className="p-3">ROLE</th>
-                              <th className="p-3">ORDER REF</th>
-                              <th className="p-3">TRANS STATUS</th>
-                              <th className="p-3 text-center">DESTRUCT ACTIONS</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {players.map(p => (
-                              <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50/70 font-sans transition-colors text-slate-700">
-                                <td className="p-3 text-center">
-                                  <img src={p.photo_url} alt={p.name} className="w-8 h-8 object-cover mx-auto border border-slate-200 rounded-full"/>
-                                </td>
-                                <td className="p-3 font-mono font-bold text-indigo-700">
-                                  #{p.player_code}
-                                </td>
-                                <td className="p-3 font-bold text-slate-900">{p.name}</td>
-                                <td className="p-3 text-slate-600">{p.phone}</td>
-                                <td className="p-3 tracking-wider font-mono bg-slate-50 text-slate-600 text-[10px]">{p.aadhaar}</td>
-                                <td className="p-3 text-center font-bold text-slate-800">{p.jersey_size}</td>
-                                <td className="p-3 font-semibold text-slate-700 bg-blue-50/20">{p.role || "N/A"}</td>
-                                <td className="p-3 text-slate-400 font-mono text-[9px]">{p.razorpay_order_id}</td>
-                                <td className="p-3">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                    p.payment_status === 'paid' ? 'bg-emerald-55 text-emerald-700 border-emerald-300' :
-                                    p.payment_status === 'awaiting_approval' ? 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse' :
-                                    p.payment_status === 'rejected' ? 'bg-rose-100 text-rose-700 border-rose-300' :
-                                    p.payment_status === 'pending' ? 'bg-amber-50 text-amber-700 border-amber-250':
-                                    'bg-rose-55 text-rose-700 border-rose-300'
-                                  }`}>
-                                    {p.payment_status === 'awaiting_approval' ? 'AWAITING APPROVAL' : p.payment_status.toUpperCase()}
-                                  </span>
-                                </td>
-                                <td className="p-3 text-center flex items-center justify-center gap-1.5">
-                                  <button 
-                                    onClick={() => setEditingPlayer(p)}
-                                    className="bg-slate-100 hover:bg-cyan-500 hover:text-white p-2 rounded-lg text-slate-600 select-none cursor-pointer transition-colors duration-150"
-                                    title="Correct Athlete errors"
-                                  >
-                                    <Edit3 size={12} />
-                                  </button>
-                                  <button 
-                                    onClick={() => handleDeletePlayer(p.id)}
-                                    className="bg-slate-100 hover:bg-rose-500 hover:text-white p-2 rounded-lg text-slate-600 select-none cursor-pointer transition-colors duration-150"
-                                  >
-                                    <Trash size={12} />
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* MANUAL TRANSACTION STATUS OVERRIDE MODULE */}
-                      <div className="border border-slate-200 p-6 bg-slate-50 rounded-2xl shadow-sm space-y-4">
-                        <h4 className="font-display font-black text-xs uppercase mb-1 flex items-center space-x-2 text-slate-800">
-                          <Cpu size={16} />
-                          <span>🛠️ MANUAL OPERATOR REWRITE OVERRIDE INTERVENE</span>
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <div>
-                            <label className="block font-bold mb-1 text-slate-700">SELECT ATHLETE:</label>
-                            <select 
-                              onChange={e => setSelectedOverrideId(Number(e.target.value))}
-                              defaultValue=""
-                              className="w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                            >
-                              <option value="" disabled>--- Select Candidate Target ---</option>
-                              {players.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} (Code: {p.player_code})</option>
-                              ))}
-                            </select>
+                    {/* COLLAPSIBLE MASTER CANDIDATES DIRECTORY */}
+                    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden transition-all">
+                      <div 
+                        onClick={() => setIsCandidatesDirectoryOpen(!isCandidatesDirectoryOpen)}
+                        className="w-full bg-slate-900 text-white p-4 flex items-center justify-between cursor-pointer select-none hover:bg-slate-800 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="bg-slate-800 p-2 rounded-lg text-[#00f0ff] border border-slate-700">
+                            {isCandidatesDirectoryOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                           </div>
                           <div>
-                            <label className="block font-bold mb-1 text-slate-700">PROMOTE PAYMENT STATUS:</label>
-                            <select 
-                              value={overrideStatus}
-                              onChange={e => setOverrideStatus(e.target.value as any)}
-                              className="w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all font-bold"
-                            >
-                              <option value="paid">PAID (Clear credentials & Issue Code)</option>
-                              <option value="pending">PENDING (Hold transit status)</option>
-                              <option value="failed">FAILED (Reject transaction block)</option>
-                            </select>
+                            <h3 className="font-display font-extrabold text-white text-base md:text-lg uppercase tracking-tight flex items-center gap-2">
+                              <span>📊 COMPLETE MASTER CANDIDATES DIRECTORY</span>
+                              <span className="text-xs font-mono font-bold bg-[#00f0ff] text-slate-950 px-2 py-0.5 rounded-full">
+                                {players.length} ATHLETES
+                              </span>
+                            </h3>
+                            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                              {isCandidatesDirectoryOpen ? 'Click to collapse directory' : 'Click arrow to expand athlete table & payment override tool'}
+                            </p>
                           </div>
-                          <div className="flex items-end">
-                            <button 
-                              onClick={handleApplyOverride}
-                              disabled={selectedOverrideId === null}
-                              className="w-full bg-[#0050ff] hover:bg-slate-900 text-white font-bold p-3 rounded-lg uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none transition-colors text-xs shadow-md shadow-blue-500/10"
-                            >
-                              SAVE DECISION OVERRIDE
-                            </button>
-                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button 
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              exportToCSVMock();
+                            }}
+                            className="bg-[#00f0ff] text-slate-950 hover:bg-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center space-x-1.5 select-none cursor-pointer shadow-xs"
+                          >
+                            <Download size={13} />
+                            <span className="hidden sm:inline">CSV EXPORT</span>
+                          </button>
                         </div>
                       </div>
 
+                      {isCandidatesDirectoryOpen && (
+                        <div className="p-4 space-y-4 border-t border-slate-200 bg-slate-50/50">
+                          {/* Complete tabular logs */}
+                          <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
+                            <table className="w-full text-left bg-white text-[11px]">
+                              <thead>
+                                <tr className="bg-slate-900 text-white uppercase font-bold border-b border-slate-200">
+                                  <th className="p-3">AVATAR</th>
+                                  <th className="p-3">CODE</th>
+                                  <th className="p-3">NAME</th>
+                                  <th className="p-3">CONTACT (PHONE)</th>
+                                  <th className="p-3 tracking-wider text-xs">AADHAAR SECURE</th>
+                                  <th className="p-3">SIZE</th>
+                                  <th className="p-3">ROLE</th>
+                                  <th className="p-3">ORDER REF</th>
+                                  <th className="p-3">TRANS STATUS</th>
+                                  <th className="p-3 text-center">DESTRUCT ACTIONS</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {players.map(p => (
+                                  <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50/70 font-sans transition-colors text-slate-700">
+                                    <td className="p-3 text-center">
+                                      <img src={p.photo_url} alt={p.name} className="w-8 h-8 object-cover mx-auto border border-slate-200 rounded-full"/>
+                                    </td>
+                                    <td className="p-3 font-mono font-bold text-indigo-700">
+                                      #{p.player_code}
+                                    </td>
+                                    <td className="p-3 font-bold text-slate-900">{p.name}</td>
+                                    <td className="p-3 text-slate-600">{p.phone}</td>
+                                    <td className="p-3 tracking-wider font-mono bg-slate-50 text-slate-600 text-[10px]">{p.aadhaar}</td>
+                                    <td className="p-3 text-center font-bold text-slate-800">{p.jersey_size}</td>
+                                    <td className="p-3 font-semibold text-slate-700 bg-blue-50/20">{p.role || "N/A"}</td>
+                                    <td className="p-3 text-slate-400 font-mono text-[9px]">{p.razorpay_order_id}</td>
+                                    <td className="p-3">
+                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                        p.payment_status === 'paid' ? 'bg-emerald-55 text-emerald-700 border-emerald-300' :
+                                        p.payment_status === 'awaiting_approval' ? 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse' :
+                                        p.payment_status === 'rejected' ? 'bg-rose-100 text-rose-700 border-rose-300' :
+                                        p.payment_status === 'pending' ? 'bg-amber-50 text-amber-700 border-amber-250':
+                                        'bg-rose-55 text-rose-700 border-rose-300'
+                                      }`}>
+                                        {p.payment_status === 'awaiting_approval' ? 'AWAITING APPROVAL' : p.payment_status.toUpperCase()}
+                                      </span>
+                                    </td>
+                                    <td className="p-3 text-center flex items-center justify-center gap-1.5">
+                                      <button 
+                                        onClick={() => setEditingPlayer(p)}
+                                        className="bg-slate-100 hover:bg-cyan-500 hover:text-white p-2 rounded-lg text-slate-600 select-none cursor-pointer transition-colors duration-150"
+                                        title="Correct Athlete errors"
+                                      >
+                                        <Edit3 size={12} />
+                                      </button>
+                                      <button 
+                                        onClick={() => handleDeletePlayer(p.id)}
+                                        className="bg-slate-100 hover:bg-rose-500 hover:text-white p-2 rounded-lg text-slate-600 select-none cursor-pointer transition-colors duration-150"
+                                      >
+                                        <Trash size={12} />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* MANUAL TRANSACTION STATUS OVERRIDE MODULE */}
+                          <div className="border border-slate-200 p-5 bg-white rounded-xl shadow-2xs space-y-3">
+                            <h4 className="font-display font-black text-xs uppercase mb-1 flex items-center space-x-2 text-slate-800">
+                              <Cpu size={16} />
+                              <span>🛠️ MANUAL OPERATOR REWRITE OVERRIDE INTERVENE</span>
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div>
+                                <label className="block font-bold mb-1 text-slate-700">SELECT ATHLETE:</label>
+                                <select 
+                                  onChange={e => setSelectedOverrideId(Number(e.target.value))}
+                                  defaultValue=""
+                                  className="w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                                >
+                                  <option value="" disabled>--- Select Candidate Target ---</option>
+                                  {players.map(p => (
+                                    <option key={p.id} value={p.id}>{p.name} (Code: {p.player_code})</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block font-bold mb-1 text-slate-700">PROMOTE PAYMENT STATUS:</label>
+                                <select 
+                                  value={overrideStatus}
+                                  onChange={e => setOverrideStatus(e.target.value as any)}
+                                  className="w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all font-bold"
+                                >
+                                  <option value="paid">PAID (Clear credentials & Issue Code)</option>
+                                  <option value="pending">PENDING (Hold transit status)</option>
+                                  <option value="failed">FAILED (Reject transaction block)</option>
+                                </select>
+                              </div>
+                              <div className="flex items-end">
+                                <button 
+                                  onClick={handleApplyOverride}
+                                  disabled={selectedOverrideId === null}
+                                  className="w-full bg-[#0050ff] hover:bg-slate-900 text-white font-bold p-3 rounded-lg uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none transition-colors text-xs shadow-md shadow-blue-500/10"
+                                >
+                                  SAVE DECISION OVERRIDE
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 📅 MATCH SCHEDULE EDITOR (ಪಂದ್ಯದ ವೇಳಾಪಟ್ಟಿ ಸಂಪಾದಕ) */}
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm mt-6">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
+                        <div>
+                          <h3 className="font-display font-extrabold text-slate-900 text-base uppercase tracking-tight flex items-center gap-2">
+                            <Calendar size={18} className="text-blue-600" />
+                            <span>📅 TOURNAMENT MATCH SCHEDULE EDITOR // ಪಂದ್ಯದ ವೇಳಾಪಟ್ಟಿ ನಿರ್ವಹಣೆ</span>
+                          </h3>
+                          <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            Select teams from registered rosters, default bracket placeholders, or "To Be Announced" options.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextNum = matchSchedule.length + 1;
+                              const newFixture: MatchScheduleItem = {
+                                matchNumber: nextNum,
+                                day: 'day1',
+                                date: '8/8/2026',
+                                stage: 'league1',
+                                stageNameEn: 'LEAGUE STAGE 1',
+                                stageNameKn: 'ಲೀಗ್ ಹಂತ ೧',
+                                timeSlot: '01:00 PM - 01:45 PM',
+                                team1: 'TO BE ANNOUNCED',
+                                team2: 'TO BE ANNOUNCED',
+                                notes: 'New Fixture'
+                              };
+                              handleUpdateSchedule([...matchSchedule, newFixture]);
+                            }}
+                            className="text-[10px] font-mono font-bold bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1 uppercase"
+                          >
+                            + Add Fixture
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleResetSchedule}
+                            className="text-[10px] font-mono font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1 uppercase"
+                          >
+                            <RotateCcw size={12} />
+                            Reset Defaults
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              alert("✓ Match Schedule successfully saved to system!");
+                              logSystemMsg("SCHEDULE_SAVE: Persisted updated match schedule to storage.");
+                            }}
+                            className="text-[10px] font-mono font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1 uppercase shadow-xs"
+                          >
+                            <Save size={12} />
+                            Save Schedule
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4 max-h-[650px] overflow-y-auto pr-1">
+                        {matchSchedule.map((match) => (
+                          <div 
+                            key={`admin-match-${match.matchNumber}`}
+                            className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 hover:border-blue-300 transition-all shadow-2xs"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                              <div className="flex items-center gap-2">
+                                <span className="bg-slate-900 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded">
+                                  MATCH #{match.matchNumber}
+                                </span>
+                                <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 uppercase">
+                                  {match.stageNameEn}
+                                </span>
+                                <span className="text-[10px] font-mono text-slate-500 font-bold">
+                                  Day {match.day === 'day1' ? '1 (8/8/26)' : '2 (9/8/26)'}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (confirm(`Delete Match #${match.matchNumber}?`)) {
+                                    const updated = matchSchedule.filter(m => m.matchNumber !== match.matchNumber);
+                                    handleUpdateSchedule(updated);
+                                  }
+                                }}
+                                className="text-[10px] font-mono font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded transition-colors cursor-pointer"
+                              >
+                                Delete Match
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                              {/* STAGE SELECTOR */}
+                              <div>
+                                <label className="block text-[9px] font-mono font-bold text-slate-500 uppercase mb-0.5">
+                                  STAGE CATEGORY / ಹಂತ
+                                </label>
+                                <select
+                                  value={match.stage}
+                                  onChange={e => {
+                                    const newStage = e.target.value as 'league1' | 'league2' | 'league3' | 'playoffs';
+                                    let day: 'day1' | 'day2' = 'day1';
+                                    let date = '8/8/2026';
+                                    let stageNameEn = 'LEAGUE STAGE 1';
+                                    let stageNameKn = 'ಲೀಗ್ ಹಂತ ೧';
+
+                                    if (newStage === 'league1') {
+                                      day = 'day1'; date = '8/8/2026'; stageNameEn = 'LEAGUE STAGE 1'; stageNameKn = 'ಲೀಗ್ ಹಂತ ೧';
+                                    } else if (newStage === 'league2') {
+                                      day = 'day1'; date = '8/8/2026'; stageNameEn = 'LEAGUE STAGE 2'; stageNameKn = 'ಲೀಗ್ ಹಂತ ೨';
+                                    } else if (newStage === 'league3') {
+                                      day = 'day2'; date = '9/8/2026'; stageNameEn = 'LEAGUE STAGE 3'; stageNameKn = 'ಲೀಗ್ ಹಂತ ೩';
+                                    } else if (newStage === 'playoffs') {
+                                      day = 'day2'; date = '9/8/2026'; stageNameEn = 'PLAYOFFS & FINALS'; stageNameKn = 'ಪ್ಲೇಆಫ್ಸ್ ಮತ್ತು ಫೈನಲ್ಸ್';
+                                    }
+
+                                    handleUpdateSchedule(match.matchNumber, {
+                                      stage: newStage,
+                                      day,
+                                      date,
+                                      stageNameEn,
+                                      stageNameKn
+                                    });
+                                  }}
+                                  className="w-full bg-white border border-slate-300 rounded p-1.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                                >
+                                  <option value="league1">Day 1 - League Stage 1 (8/8/26)</option>
+                                  <option value="league2">Day 1 - League Stage 2 (8/8/26)</option>
+                                  <option value="league3">Day 2 - League Stage 3 (9/8/26)</option>
+                                  <option value="playoffs">Day 2 - Playoffs &amp; Finals (9/8/26)</option>
+                                </select>
+                              </div>
+
+                              {/* TIME SLOT */}
+                              <div>
+                                <label className="block text-[9px] font-mono font-bold text-slate-500 uppercase mb-0.5">
+                                  TIME SLOT / ಸಮಯ
+                                </label>
+                                <input
+                                  type="text"
+                                  value={match.timeSlot}
+                                  onChange={e => handleUpdateSchedule(match.matchNumber, { timeSlot: e.target.value })}
+                                  className="w-full bg-white border border-slate-300 rounded p-1.5 text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-blue-500"
+                                />
+                              </div>
+
+                              {/* TEAM 1 DROPDOWN / SELECT */}
+                              <TeamSelectInput
+                                label="TEAM 1 / ತಂಡ ೧"
+                                value={match.team1}
+                                onChange={(newVal) => handleUpdateSchedule(match.matchNumber, { team1: newVal })}
+                              />
+
+                              {/* TEAM 2 DROPDOWN / SELECT */}
+                              <TeamSelectInput
+                                label="TEAM 2 / ತಂಡ ೨"
+                                value={match.team2}
+                                onChange={(newVal) => handleUpdateSchedule(match.matchNumber, { team2: newVal })}
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1 border-t border-slate-200/60">
+                              <div>
+                                <label className="block text-[9px] font-mono font-bold text-slate-500 uppercase mb-0.5">
+                                  WINNER (IF DECIDED) / ವಿಜೇತ ತಂಡ
+                                </label>
+                                <select
+                                  value={match.winner || ""}
+                                  onChange={e => handleUpdateSchedule(match.matchNumber, { winner: e.target.value })}
+                                  className={`w-full rounded p-1.5 text-xs font-bold transition-all focus:ring-2 focus:ring-emerald-500 ${
+                                    match.winner && match.winner.trim() !== ''
+                                      ? 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-black shadow-xs ring-1 ring-emerald-300'
+                                      : 'bg-white border border-slate-300 text-slate-900'
+                                  }`}
+                                >
+                                  <option value="">-- Match Scheduled / Pending --</option>
+                                  {match.team1 && <option value={match.team1}>🏆 WINNER: {match.team1}</option>}
+                                  {match.team2 && <option value={match.team2}>🏆 WINNER: {match.team2}</option>}
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-[9px] font-mono font-bold text-slate-500 uppercase mb-0.5">
+                                  MATCH NOTES / ಸೂಚನೆ
+                                </label>
+                                <input
+                                  type="text"
+                                  value={match.notes || ""}
+                                  placeholder="e.g. League Stage fixture / 8 Overs"
+                                  onChange={e => handleUpdateSchedule(match.matchNumber, { notes: e.target.value })}
+                                  className="w-full bg-white border border-slate-300 rounded p-1.5 text-xs text-slate-900 focus:ring-2 focus:ring-blue-500"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
