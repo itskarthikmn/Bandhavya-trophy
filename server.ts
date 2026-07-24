@@ -596,6 +596,212 @@ app.delete("/api/players/:id", checkAdminAuth, async (req, res) => {
   }
 });
 
+// ==============================================================================
+// CENTRAL MATCH SCHEDULE & TEAMS SYNC ENDPOINTS (CROSS-DEVICE PERSISTENCE)
+// ==============================================================================
+
+const DEFAULT_MATCH_SCHEDULE_SERVER = [
+  { matchNumber: 1, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '08:30 AM - 09:15 AM', team1: 'ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್', team2: 'MNS KINGS' },
+  { matchNumber: 2, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '09:15 AM - 10:00 AM', team1: 'KOIRA CHALLENGE', team2: 'MCC LEGENDS' },
+  { matchNumber: 3, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '10:00 AM - 10:45 AM', team1: 'JYOTIPURA WARRIORS', team2: 'NDC' },
+  { matchNumber: 4, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '10:45 AM - 11:30 AM', team1: 'ROYAL MIRAGE', team2: 'ಶ್ರೀ ವಿನಾಯಕ ಗೆಳೆಯರ ಬಳಗ' },
+  { matchNumber: 5, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '11:30 AM - 12:15 PM', team1: 'ROYAL CLASSIC', team2: 'ಕೊಂಡ BOYS' },
+  { matchNumber: 6, day: 'day1', date: '8/8/2026', stage: 'league1', stageNameEn: 'LEAGUE STAGE 1', stageNameKn: 'ಲೀಗ್ ಹಂತ ೧', timeSlot: '12:15 PM - 01:00 PM', team1: 'P SQUARE TITANS', team2: 'ವಿಷ್ಣುದಾದ' },
+  { matchNumber: 7, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '01:30 PM - 02:15 PM', team1: '1ST MATCH LOSER', team2: '2ND MATCH LOSER' },
+  { matchNumber: 8, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '02:15 PM - 03:00 PM', team1: '1ST MATCH WINNER', team2: '2ND MATCH WINNER', highlight: true },
+  { matchNumber: 9, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '03:00 PM - 03:45 PM', team1: '3RD MATCH LOSER', team2: '4TH MATCH LOSER' },
+  { matchNumber: 10, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '03:45 PM - 04:30 PM', team1: '3RD MATCH WINNER', team2: '4TH MATCH WINNER', highlight: true },
+  { matchNumber: 11, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '04:30 PM - 05:15 PM', team1: '5TH MATCH LOSER', team2: '6TH MATCH LOSER' },
+  { matchNumber: 12, day: 'day1', date: '8/8/2026', stage: 'league2', stageNameEn: 'LEAGUE STAGE 2', stageNameKn: 'ಲೀಗ್ ಹಂತ ೨', timeSlot: '05:15 PM - 06:00 PM', team1: '5TH MATCH WINNER', team2: '6TH MATCH WINNER' },
+  { matchNumber: 13, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '08:30 AM - 09:15 AM', team1: '7TH MATCH WINNER', team2: '8TH MATCH LOSER', notes: 'Editable by Admin' },
+  { matchNumber: 14, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '09:15 AM - 10:00 AM', team1: '9TH MATCH WINNER', team2: '10TH MATCH LOSER', notes: 'Editable by Admin' },
+  { matchNumber: 15, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '10:00 AM - 10:45 AM', team1: '11TH MATCH WINNER', team2: '12TH MATCH LOSER', notes: 'Editable by Admin' },
+  { matchNumber: 16, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '10:45 AM - 11:30 AM', team1: 'GROUP A POOL MATCH', team2: 'GROUP B POOL MATCH', notes: 'Editable by Admin' },
+  { matchNumber: 17, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '11:30 AM - 12:15 PM', team1: 'GROUP C POOL MATCH', team2: 'GROUP D POOL MATCH', notes: 'Editable by Admin' },
+  { matchNumber: 18, day: 'day2', date: '9/8/2026', stage: 'league3', stageNameEn: 'LEAGUE STAGE 3', stageNameKn: 'ಲೀಗ್ ಹಂತ ೩ (ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು)', timeSlot: '12:15 PM - 01:00 PM', team1: 'LEAGUE POOL DECIDER A', team2: 'LEAGUE POOL DECIDER B', notes: 'Editable by Admin' },
+  { matchNumber: 19, day: 'day2', date: '9/8/2026', stage: 'playoffs', stageNameEn: 'QUALIFIER 1', stageNameKn: 'ಕ್ವಾಲಿಫೈಯರ್ ೧', timeSlot: '02:00 PM - 03:00 PM', team1: 'QUALIFIED TEAM 1', team2: 'QUALIFIED TEAM 2', matchType: 'qualifier1', highlight: true, notes: 'Winner advances directly to GRAND FINALS; Loser plays Qualifier 2' },
+  { matchNumber: 20, day: 'day2', date: '9/8/2026', stage: 'playoffs', stageNameEn: 'QUALIFIER 2 / ELIMINATOR', stageNameKn: 'ಕ್ವಾಲಿಫೈಯರ್ ೨ / ಎಲಿಮಿನೇಟರ್', timeSlot: '03:15 PM - 04:15 PM', team1: 'LOSER OF QUALIFIER 1', team2: 'QUALIFIED TEAM 3', matchType: 'qualifier2', notes: 'Winner advances to GRAND FINALS; Loser is eliminated' },
+  { matchNumber: 21, day: 'day2', date: '9/8/2026', stage: 'playoffs', stageNameEn: 'GRAND FINALS', stageNameKn: 'ಮಹಾ ಫೈನಲ್ಸ್ - 🏆 ಬಿರುದಿನ ಸಮರ', timeSlot: '04:45 PM - 06:15 PM', team1: 'WINNER OF QUALIFIER 1', team2: 'WINNER OF QUALIFIER 2', matchType: 'finals', highlight: true, notes: '🏆 Bandhavya Trophy 2026 Championship Match' }
+];
+
+const DEFAULT_TEAMS_SERVER = [
+  { name: "P Square Titans", roster: [14, 2, 98, 78, 9, 31, 90, 44, 25, 0] },
+  { name: "ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್", roster: [7, 72, 102, 4, 10, 71, 45, 97, 42, 0] },
+  { name: "ಕೊಂಡ boys", roster: [106, 3, 95, 38, 111, 109, 56, 40, 84, 0] },
+  { name: "Jyothipura Warriors", roster: [32, 65, 81, 69, 112, 92, 55, 36, 108, 0] },
+  { name: "NDC", roster: [23, 21, 49, 19, 107, 26, 93, 22, 33, 0] },
+  { name: "Royal Mirage", roster: [8, 46, 39, 6, 53, 103, 54, 101, 91, 0] },
+  { name: "ವಿಷ್ಣುದಾದ", roster: [29, 68, 70, 15, 48, 28, 24, 64, 17, 0] },
+  { name: "ಶ್ರೀ ವಿನಾಯಕ ಗೆಳೆಯರ ಬಳಗ", roster: [89, 76, 51, 104, 62, 13, 105, 52, 11, 0] },
+  { name: "Koira Challengers", roster: [100, 12, 63, 77, 75, 30, 57, 5, 66, 0] },
+  { name: "MCC legends", roster: [1, 86, 88, 74, 94, 16, 73, 113, 50, 0] },
+  { name: "Classic Royals MCC", roster: [20, 18, 79, 85, 80, 58, 67, 110, 0, 0] },
+  { name: "MNS Kings", roster: [47, 96, 61, 34, 59, 27, 35, 37, 60, 82], ownerNotPlaying: true }
+];
+
+let serverScheduleCache: any[] = [...DEFAULT_MATCH_SCHEDULE_SERVER];
+let serverTeamsCache: any[] = [...DEFAULT_TEAMS_SERVER];
+
+// GET /api/schedule - Retrieve live match schedule across all devices
+app.get("/api/schedule", async (req, res) => {
+  try {
+    if (db) {
+      const { data, error } = await db.from("match_schedules").select("*").order("match_number", { ascending: true });
+      if (!error && data && data.length > 0) {
+        serverScheduleCache = data.map((row: any) => ({
+          matchNumber: row.match_number,
+          day: row.day,
+          date: row.date,
+          stage: row.stage,
+          stageNameEn: row.stage_name_en,
+          stageNameKn: row.stage_name_kn,
+          timeSlot: row.time_slot,
+          team1: row.team1,
+          team2: row.team2,
+          highlight: row.highlight,
+          matchType: row.match_type,
+          winner: row.winner,
+          notes: row.notes,
+        }));
+      }
+    }
+  } catch (err: any) {
+    console.warn("⚠️ Match schedule fetch warning, serving cache:", err.message);
+  }
+  return res.json(serverScheduleCache);
+});
+
+// PUT /api/schedule - Persist match schedule updates centrally
+app.put("/api/schedule", async (req, res) => {
+  try {
+    const updatedSchedule = req.body;
+    if (!Array.isArray(updatedSchedule)) {
+      return res.status(400).json({ error: "Invalid schedule payload: Expected array of match items." });
+    }
+
+    serverScheduleCache = updatedSchedule;
+
+    if (db) {
+      const rows = updatedSchedule.map((item: any) => ({
+        match_number: item.matchNumber,
+        day: item.day,
+        date: item.date,
+        stage: item.stage,
+        stage_name_en: item.stageNameEn,
+        stage_name_kn: item.stageNameKn,
+        time_slot: item.timeSlot,
+        team1: item.team1,
+        team2: item.team2,
+        highlight: item.highlight || false,
+        match_type: item.matchType || null,
+        winner: item.winner || null,
+        notes: item.notes || null,
+        updated_at: new Date().toISOString(),
+      }));
+
+      const { error } = await db.from("match_schedules").upsert(rows, { onConflict: "match_number" });
+      if (error) {
+        console.warn("⚠️ Unable to upsert to match_schedules table in Supabase:", error.message);
+      } else {
+        console.log("✅ Successfully synced match_schedules to Supabase!");
+      }
+    }
+
+    return res.json({ success: true, schedule: serverScheduleCache });
+  } catch (err: any) {
+    console.error("❌ ERROR SAVING SCHEDULE:", err);
+    return res.status(500).json({ error: "Failed to save match schedule on server." });
+  }
+});
+
+// POST /api/schedule/reset - Reset schedule to tournament defaults
+app.post("/api/schedule/reset", async (req, res) => {
+  try {
+    serverScheduleCache = [...DEFAULT_MATCH_SCHEDULE_SERVER];
+    if (db) {
+      const rows = serverScheduleCache.map((item: any) => ({
+        match_number: item.matchNumber,
+        day: item.day,
+        date: item.date,
+        stage: item.stage,
+        stage_name_en: item.stageNameEn,
+        stage_name_kn: item.stageNameKn,
+        time_slot: item.timeSlot,
+        team1: item.team1,
+        team2: item.team2,
+        highlight: item.highlight || false,
+        match_type: item.matchType || null,
+        winner: item.winner || null,
+        notes: item.notes || null,
+        updated_at: new Date().toISOString(),
+      }));
+      await db.from("match_schedules").upsert(rows, { onConflict: "match_number" });
+    }
+    return res.json({ success: true, schedule: serverScheduleCache });
+  } catch (err: any) {
+    console.error("❌ ERROR RESETTING SCHEDULE:", err);
+    return res.status(500).json({ error: "Failed to reset match schedule." });
+  }
+});
+
+// GET /api/teams - Retrieve live team rosters & configurations
+app.get("/api/teams", async (req, res) => {
+  try {
+    if (db) {
+      const { data, error } = await db.from("teams_rosters").select("*");
+      if (!error && data && data.length > 0) {
+        serverTeamsCache = data.map((row: any) => ({
+          name: row.name,
+          roster: Array.isArray(row.roster) ? row.roster : [],
+          ownerNotPlaying: row.owner_not_playing,
+          logoUrl: row.logo_url,
+          customInitials: row.custom_initials,
+          customColorPrimary: row.custom_color_primary,
+          customColorSecondary: row.custom_color_secondary,
+        }));
+      }
+    }
+  } catch (err: any) {
+    console.warn("⚠️ Teams roster fetch warning, serving cache:", err.message);
+  }
+  return res.json(serverTeamsCache);
+});
+
+// PUT /api/teams - Persist team rosters & configurations centrally
+app.put("/api/teams", async (req, res) => {
+  try {
+    const updatedTeams = req.body;
+    if (!Array.isArray(updatedTeams)) {
+      return res.status(400).json({ error: "Invalid teams payload: Expected array of team configs." });
+    }
+
+    serverTeamsCache = updatedTeams;
+
+    if (db) {
+      const rows = updatedTeams.map((team: any) => ({
+        name: team.name,
+        roster: team.roster,
+        owner_not_playing: team.ownerNotPlaying || false,
+        logo_url: team.logoUrl || null,
+        custom_initials: team.customInitials || null,
+        custom_color_primary: team.customColorPrimary || null,
+        custom_color_secondary: team.customColorSecondary || null,
+        updated_at: new Date().toISOString(),
+      }));
+
+      const { error } = await db.from("teams_rosters").upsert(rows, { onConflict: "name" });
+      if (error) {
+        console.warn("⚠️ Unable to upsert to teams_rosters table in Supabase:", error.message);
+      }
+    }
+
+    return res.json({ success: true, teams: serverTeamsCache });
+  } catch (err: any) {
+    console.error("❌ ERROR SAVING TEAMS:", err);
+    return res.status(500).json({ error: "Failed to save team rosters." });
+  }
+});
+
 // Global central exception-handling middleware mapping to elegant JSON responses
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error("🔥 GLOBAL UNHANDLED ERROR INTERCEPTED:", err);
