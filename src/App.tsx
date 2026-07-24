@@ -823,21 +823,38 @@ export default function App() {
     return DEFAULT_MATCH_SCHEDULE;
   });
 
-  const handleUpdateSchedule = (matchNumOrList: number | MatchScheduleItem[], partial?: Partial<MatchScheduleItem>) => {
+  const handleUpdateSchedule = async (matchNumOrList: number | MatchScheduleItem[], partial?: Partial<MatchScheduleItem>) => {
+    let updated: MatchScheduleItem[] = matchSchedule;
     if (Array.isArray(matchNumOrList)) {
-      setMatchSchedule(matchNumOrList);
-      localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(matchNumOrList));
+      updated = matchNumOrList;
     } else if (typeof matchNumOrList === 'number' && partial) {
-      const updated = matchSchedule.map(m => m.matchNumber === matchNumOrList ? { ...m, ...partial } : m);
-      setMatchSchedule(updated);
-      localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(updated));
+      updated = matchSchedule.map(m => m.matchNumber === matchNumOrList ? { ...m, ...partial } : m);
+    }
+    setMatchSchedule(updated);
+    localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(updated));
+
+    try {
+      await fetch("/api/schedule", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+      logSystemMsg("[🛰️] SCHEDULE_SYNC: Central schedule synced across devices.");
+    } catch (err) {
+      console.error("❌ Failed to sync schedule to server:", err);
     }
   };
 
-  const handleResetSchedule = () => {
+  const handleResetSchedule = async () => {
     if (confirm("Reset match schedule to default 21 fixtures?")) {
       setMatchSchedule(DEFAULT_MATCH_SCHEDULE);
       localStorage.removeItem("mcc_match_schedule_2026");
+      try {
+        await fetch("/api/schedule/reset", { method: "POST" });
+        logSystemMsg("[🛰️] SCHEDULE_RESET: Server schedule reset to defaults.");
+      } catch (err) {
+        console.error("❌ Failed to reset server schedule:", err);
+      }
     }
   };
 
@@ -916,6 +933,20 @@ export default function App() {
     return isAdminAuthenticated;
   };
 
+  const syncTeamsToServer = async (teamsToSync: TeamConfig[]) => {
+    setTeamsData(teamsToSync);
+    localStorage.setItem("mcc_teams_rosters", JSON.stringify(teamsToSync));
+    try {
+      await fetch("/api/teams", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(teamsToSync),
+      });
+    } catch (err) {
+      console.error("❌ Failed to sync teams to server:", err);
+    }
+  };
+
   const handleUpdateSlot = (teamName: string, slotIndex: number, newPlayerId: number | null) => {
     let rosterValue = 0;
     if (newPlayerId !== null) {
@@ -925,7 +956,6 @@ export default function App() {
         if (!isNaN(parsedCode) && parsedCode !== 0) {
           rosterValue = parsedCode;
         } else {
-          // If the player does not have a valid numeric code yet, fall back to using their ID as negative number
           rosterValue = -foundPlayer.id;
         }
       } else {
@@ -941,8 +971,7 @@ export default function App() {
       }
       return t;
     });
-    setTeamsData(updatedTeams);
-    localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
+    syncTeamsToServer(updatedTeams);
     logSystemMsg(`[🛰️] SQUAD_UPDATE: Roster slot updated to Code #${String(rosterValue).padStart(3, '0')} successfully.`);
   };
 
@@ -953,8 +982,7 @@ export default function App() {
       }
       return t;
     });
-    setTeamsData(updatedTeams);
-    localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
+    syncTeamsToServer(updatedTeams);
     logSystemMsg(`[🛰️] SLOT_ADDED: Open draft slot allocated.`);
   };
 
@@ -966,8 +994,7 @@ export default function App() {
       }
       return t;
     });
-    setTeamsData(updatedTeams);
-    localStorage.setItem("mcc_teams_rosters", JSON.stringify(updatedTeams));
+    syncTeamsToServer(updatedTeams);
     logSystemMsg(`[🛰️] SLOT_REMOVED: Player slot de-allocated.`);
   };
 
@@ -990,8 +1017,7 @@ export default function App() {
       }
       return t;
     });
-    setTeamsData(updatedTeams);
-    localStorage.setItem("mcc_teams_players", JSON.stringify(updatedTeams));
+    syncTeamsToServer(updatedTeams);
     logSystemMsg(`[🛰️] IDENTITY_UPDATE: Team identity updated successfully.`);
   };
 
@@ -1184,9 +1210,40 @@ export default function App() {
 
   const handleResetToOfficialRosters = () => {
     if (window.confirm("Are you sure you want to reset all team rosters to their official original blueprints? This will clear any local modifications you have made in this browser.")) {
-      setTeamsData(TEAMS_CONFIG);
-      localStorage.setItem("mcc_teams_rosters", JSON.stringify(TEAMS_CONFIG));
+      syncTeamsToServer(TEAMS_CONFIG);
       logSystemMsg("[🛰️] RESTORE_SUCCESSFUL: Franchise players restored to official original blueprints.");
+    }
+  };
+
+  const fetchScheduleAndTeams = async () => {
+    try {
+      const sRes = await fetch("/api/schedule");
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        if (Array.isArray(sData) && sData.length > 0) {
+          setMatchSchedule(sData);
+          localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(sData));
+        }
+      }
+      const tRes = await fetch("/api/teams");
+      if (tRes.ok) {
+        const tData = await tRes.json();
+        if (Array.isArray(tData) && tData.length > 0) {
+          const formatted = tData.map((t: any) => {
+            let roster = Array.isArray(t.roster) ? [...t.roster] : [];
+            if (roster.length < 10) {
+              while (roster.length < 10) roster.push(0);
+            } else if (roster.length > 10) {
+              roster = roster.slice(0, 10);
+            }
+            return { ...t, roster };
+          });
+          setTeamsData(formatted);
+          localStorage.setItem("mcc_teams_rosters", JSON.stringify(formatted));
+        }
+      }
+    } catch (err) {
+      console.error("❌ ERROR FETCHING SCHEDULE/TEAMS:", err);
     }
   };
   
@@ -1269,7 +1326,15 @@ export default function App() {
 
   useEffect(() => {
     fetchPlayersAndOwners();
+    fetchScheduleAndTeams();
     fetchDbDiagnostics();
+
+    // Cross-device sync polling interval
+    const pollInterval = setInterval(() => {
+      fetchScheduleAndTeams();
+    }, 8000);
+
+    return () => clearInterval(pollInterval);
   }, []);
 
   // Terminal & Static Animation State

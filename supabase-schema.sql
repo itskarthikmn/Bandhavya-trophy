@@ -50,7 +50,37 @@ VALUES
   (4, '004', 'ಮಂಜುನಾಥ್ ಕೆ. (Manjunath K.)', 27, 'Managondanahalli', '9123456780', '987654321098', '2XL', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200', 'failed', 'order_FLOP3142981', NULL, NOW(), 'Wicket Keeper')
 ON CONFLICT (id) DO NOTHING;
 
--- 3. STORAGE BUCKET INSTRUCTIONS
+-- 3. MATCH SCHEDULES TABLE
+CREATE TABLE IF NOT EXISTS match_schedules (
+  match_number INTEGER PRIMARY KEY,
+  day VARCHAR(20) NOT NULL,
+  date VARCHAR(50) NOT NULL,
+  stage VARCHAR(50) NOT NULL,
+  stage_name_en VARCHAR(255) NOT NULL,
+  stage_name_kn VARCHAR(255) NOT NULL,
+  time_slot VARCHAR(100) NOT NULL,
+  team1 VARCHAR(255) NOT NULL,
+  team2 VARCHAR(255) NOT NULL,
+  highlight BOOLEAN DEFAULT FALSE,
+  match_type VARCHAR(50) NULL,
+  winner VARCHAR(255) NULL,
+  notes TEXT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 4. TEAMS ROSTERS TABLE
+CREATE TABLE IF NOT EXISTS teams_rosters (
+  name VARCHAR(255) PRIMARY KEY,
+  roster JSONB NOT NULL,
+  owner_not_playing BOOLEAN DEFAULT FALSE,
+  logo_url TEXT NULL,
+  custom_initials VARCHAR(10) NULL,
+  custom_color_primary VARCHAR(50) NULL,
+  custom_color_secondary VARCHAR(50) NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 5. STORAGE BUCKET INSTRUCTIONS
 -- To support player and owner photo uploads, follow these simple setup steps in the Supabase Dashboard:
 --
 -- Go to: Storage -> New Bucket
