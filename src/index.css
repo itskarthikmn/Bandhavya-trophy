@@ -1,6 +1,5 @@
-@import "tailwindcss";
-
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
 
 @theme {
   --font-sans: 'Poppins', 'Inter', system-ui, sans-serif;
@@ -25,6 +24,126 @@ body {
   color: #1d2939;
   font-family: 'Poppins', 'Inter', system-ui, sans-serif;
   overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Spider-Man Theme Root Adjustments */
+body.spiderman-mode {
+  background-color: #080d1a;
+  color: #f1f5f9;
+  background-image: 
+    radial-gradient(circle at 20% 20%, rgba(229, 57, 53, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(26, 35, 126, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(255, 23, 68, 0.05) 0%, transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Spider-Man Web Overlay Pattern */
+.spidey-web-overlay {
+  background-image: radial-gradient(rgba(229, 57, 53, 0.12) 1px, transparent 1px), radial-gradient(rgba(26, 35, 126, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* Spidey Web Shot Ripple Animation */
+@keyframes webShootPulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7);
+  }
+  70% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 14px rgba(229, 57, 53, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(229, 57, 53, 0);
+  }
+}
+
+@keyframes spideySwing {
+  0% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  25% {
+    transform: rotate(-1.5deg) translateY(-4px);
+  }
+  75% {
+    transform: rotate(1.5deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+}
+
+@keyframes spideyBounceIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes spideyGlowPulse {
+  0%, 100% {
+    border-color: rgba(229, 57, 53, 0.5);
+    box-shadow: 0 0 15px rgba(229, 57, 53, 0.2);
+  }
+  50% {
+    border-color: rgba(255, 23, 68, 0.9);
+    box-shadow: 0 0 25px rgba(255, 23, 68, 0.4), 0 0 10px rgba(26, 35, 126, 0.3);
+  }
+}
+
+@keyframes webSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spidey-bounce {
+  animation: spideyBounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.animate-spidey-swing {
+  animation: spideySwing 3s ease-in-out infinite;
+}
+
+.animate-web-pulse {
+  animation: webShootPulse 2s infinite;
+}
+
+.animate-spidey-glow {
+  animation: spideyGlowPulse 2.5s infinite ease-in-out;
+}
+
+.animate-web-spin {
+  animation: webSpinSlow 20s linear infinite;
+}
+
+/* Custom Spidey selection */
+body.spiderman-mode ::selection {
+  background-color: #e53935;
+  color: #ffffff;
+}
+
+.spidey-card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.spidey-card-hover:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 12px 28px -6px rgba(229, 57, 53, 0.25), 0 4px 12px -2px rgba(26, 35, 126, 0.2);
 }
 
 /* Custom card shadow as per design spec */
@@ -40,4 +159,3 @@ body {
   background-color: #c89b3c;
   color: #ffffff;
 }
-
