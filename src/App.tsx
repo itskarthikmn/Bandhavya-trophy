@@ -1957,29 +1957,30 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
       <div className="max-w-7xl mx-auto w-full flex-grow flex flex-col">
         {/* ==============================================================================
-            HEADER BRAND BANNER (BOLD TYPOGRAPHY AESTHETIC - DIRECT FROM TEMPLATE SPEC)
+            HEADER BRAND BANNER (BOLD TYPOGRAPHY AESTHETIC - IPL & KARNATAKA HERITAGE)
            ============================================================================== */}
-        <header className="bg-gradient-to-r from-blue-950 via-blue-900 to-slate-950 p-8 border-b-4 border-blue-600 relative overflow-hidden rounded-2xl mb-8 shadow-xl screen-tear">
-          <div className="absolute right-4 top-4 text-[10px] font-mono tracking-widest text-[#00f0ff] uppercase select-none animate-pulse">
-            ● LINK_ACTIVE // NET_CONNECTED
+        <header className="bg-gradient-to-r from-[#101828] via-[#1E293B] to-[#0F172A] p-8 border-b-4 border-[#C89B3C] relative overflow-hidden rounded-2xl mb-8 shadow-xl">
+          <div className="absolute right-4 top-4 text-[10px] font-mono tracking-widest text-[#C89B3C] uppercase select-none flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>OFFICIAL TOURNAMENT PORTAL</span>
           </div>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h2 className="text-blue-400 font-bold text-xs tracking-[0.3em] uppercase mb-1">
+              <h2 className="text-[#C89B3C] font-bold text-xs tracking-[0.3em] uppercase mb-1">
                 MCC Juniors Presents
               </h2>
               <h1 className="text-white font-display font-black text-3xl md:text-5xl leading-none uppercase tracking-tight">
-                <span className="text-blue-400 font-black italic">ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026</span>
+                <span className="text-[#C89B3C] font-black">ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026</span>
               </h1>
-              <h3 className="text-slate-300 font-sans text-lg tracking-wide italic mt-2">
+              <h3 className="text-slate-300 font-sans text-lg tracking-wide mt-2">
                 1st Year Bandhavya Trophy: Season 1
               </h3>
             </div>
             <div className="text-left md:text-right shrink-0">
-              <div className="text-white text-xs font-bold bg-blue-600 inline-block px-3 py-1 mb-2 rounded font-sans tracking-wide">
+              <div className="text-[#101828] text-xs font-bold bg-[#C89B3C] inline-block px-3.5 py-1.5 mb-2 rounded-lg font-sans tracking-wide shadow-sm">
                 08/08/2026 - 09/08/2026
               </div>
-              <p className="text-slate-400 text-sm font-semibold uppercase tracking-wider">
+              <p className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
                 chapparadakallu ground, devanahalli
               </p>
             </div>
@@ -1988,16 +1989,16 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
         {/* Ticker alert bar */}
         {systemAlert && (
-          <div className="bg-slate-950 text-white font-mono text-xs p-3.5 mb-6 rounded-lg border border-slate-800 flex justify-between items-center overflow-hidden shadow-sm">
+          <div className="bg-[#101828] text-white font-mono text-xs p-3.5 mb-6 rounded-xl border border-slate-800 flex justify-between items-center overflow-hidden shadow-sm">
             <div className="flex items-center space-x-2 truncate">
-              <span className="bg-blue-600 text-white px-2 py-0.5 text-[10px] font-bold uppercase shrink-0 rounded">
-                MONITOR LOG
+              <span className="bg-[#C89B3C] text-[#101828] px-2.5 py-0.5 text-[10px] font-bold uppercase shrink-0 rounded-md">
+                NOTICE
               </span>
-              <span className="truncate text-[#00f0ff] uppercase tracking-wide">
+              <span className="truncate text-slate-200 uppercase tracking-wide">
                 {systemAlert}
               </span>
             </div>
-            <div className="hidden md:flex space-x-6 text-[10px] text-slate-500 uppercase select-none font-mono">
+            <div className="hidden md:flex space-x-6 text-[10px] text-slate-400 uppercase select-none font-mono">
               <span>TCK_REF: {tickerCount}</span>
               <span>SYSTEM_TIME: 2026-06-19 09:41:40</span>
             </div>
@@ -2005,30 +2006,30 @@ ${JSON.stringify(webhookPayload, null, 2)}
         )}
 
         {/* ==============================================================================
-            TOP HERO STATS WIDGETS BAR (BOLD TYPOGRAPHY CORE THEMATIC WIDGETS)
+            TOP HERO STATS WIDGETS BAR
            ============================================================================== */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white p-5 border-l-4 border-slate-950 shadow-md rounded-r-xl transition-all hover:translate-y-[-2px]">
+          <div className="bg-white p-5 border-t-4 border-[#C89B3C] border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5">
             <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Slots Left // ಉಳಿದಿರುವ ಸ್ಥಾನಗಳು</p>
-            <h4 className="text-3xl font-display font-black text-slate-900 italic mt-1">
+            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
               {Math.max(0, 120 - players.filter(p => p.payment_status === 'paid').length)} / 120
             </h4>
           </div>
-          <div className="bg-white p-5 border-l-4 border-blue-600 shadow-md rounded-r-xl transition-all hover:translate-y-[-2px]">
+          <div className="bg-white p-5 border-t-4 border-[#C89B3C] border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5">
             <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Team Owners // ಸಕ್ರಿಯ ಮಾಲೀಕರು</p>
-            <h4 className="text-3xl font-display font-black text-slate-900 italic mt-1">
+            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
               {String(owners.length).padStart(2, '0')} / 12
             </h4>
           </div>
-          <div className="bg-white p-5 border-l-4 border-blue-600 shadow-md rounded-r-xl transition-all hover:translate-y-[-2px]">
+          <div className="bg-white p-5 border-t-4 border-[#101828] border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5">
             <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Confirmed Players // ಒಟ್ಟು ಆಟಗಾರರು</p>
-            <h4 className="text-3xl font-display font-black text-slate-900 italic mt-1">
+            <h4 className="text-3xl font-display font-black text-[#101828] mt-1">
               {players.filter(p => p.payment_status === 'paid').length} Approved
             </h4>
           </div>
-          <div className="bg-white p-5 border-l-4 border-emerald-600 shadow-md rounded-r-xl transition-all hover:translate-y-[-2px]">
+          <div className="bg-white p-5 border-t-4 border-emerald-600 border-x border-b border-slate-200 shadow-sm rounded-2xl transition-all hover:-translate-y-0.5">
             <p className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Prize Pool // ಒಟ್ಟು ಬಹುಮಾನ</p>
-            <h4 className="text-3xl font-display font-black text-emerald-600 italic mt-1">
+            <h4 className="text-3xl font-display font-black text-emerald-600 mt-1">
               ₹75,000
             </h4>
           </div>
@@ -2040,27 +2041,27 @@ ${JSON.stringify(webhookPayload, null, 2)}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start flex-grow">
           
           {/* NAVIGATION SIDE PANEL */}
-          <nav className="bg-slate-950 p-6 flex flex-col space-y-3 border border-slate-800 rounded-2xl shadow-xl uppercase text-slate-100 font-sans">
+          <nav className="bg-gradient-to-b from-[#101828] to-[#1E293B] p-6 flex flex-col space-y-3 border border-slate-800 rounded-2xl shadow-xl uppercase text-slate-100 font-sans">
             <div className="mb-4">
-              <div className="bg-blue-600 text-white p-4 text-center font-display font-black italic rounded-xl flex flex-col shadow-lg shadow-blue-600/20">
-                <span className="text-xs leading-none tracking-widest text-sky-100">MCC JUNIORS</span>
-                <span className="text-lg leading-none tracking-tighter mt-1 font-extrabold uppercase">BANDHAVYA TROPHY 2026</span>
+              <div className="bg-gradient-to-r from-[#C89B3C] to-[#E2B857] text-[#101828] p-4 text-center font-display font-black rounded-xl flex flex-col shadow-md">
+                <span className="text-xs leading-none tracking-widest font-bold opacity-90">MCC JUNIORS</span>
+                <span className="text-lg leading-none tracking-tight mt-1 font-extrabold uppercase">BANDHAVYA TROPHY 2026</span>
               </div>
             </div>
 
-            <div className="text-[10px] border-b border-slate-800 pb-2 mb-3 text-slate-450 tracking-widest font-bold">
-              SECURE SECTIONS
+            <div className="text-[10px] border-b border-slate-800 pb-2 mb-3 text-slate-400 tracking-widest font-bold">
+              TOURNAMENT NAVIGATION
             </div>
 
             <button
               onClick={() => setActiveTab('home')}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'home' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <Cpu size={18} className={activeTab === 'home' ? 'text-sky-100' : 'text-slate-400'} />
+              <Cpu size={18} className={activeTab === 'home' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Home / ಪರಿಚಯ</span>
             </button>
 
@@ -2068,11 +2069,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
               onClick={() => setActiveTab('owners')}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'owners' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <Users size={18} className={activeTab === 'owners' ? 'text-sky-100' : 'text-slate-400'} />
+              <Users size={18} className={activeTab === 'owners' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Owners Arena</span>
             </button>
 
@@ -2083,11 +2084,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'teams' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <Layers size={18} className={activeTab === 'teams' ? 'text-sky-100' : 'text-slate-400'} />
+              <Layers size={18} className={activeTab === 'teams' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Team Squads</span>
             </button>
 
@@ -2098,11 +2099,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
               }}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'register' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <CreditCard size={18} className={activeTab === 'register' ? 'text-sky-100' : 'text-slate-400'} />
+              <CreditCard size={18} className={activeTab === 'register' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Player Signup</span>
             </button>
 
@@ -2110,11 +2111,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
               onClick={() => setActiveTab('players')}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'players' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <User size={18} className={activeTab === 'players' ? 'text-sky-100' : 'text-slate-400'} />
+              <User size={18} className={activeTab === 'players' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Registered list</span>
             </button>
 
@@ -2122,11 +2123,11 @@ ${JSON.stringify(webhookPayload, null, 2)}
               onClick={() => setActiveTab('admin')}
               className={`text-left px-4 py-3 rounded-xl transition-all flex items-center space-x-3 cursor-pointer text-sm ${
                 activeTab === 'admin' 
-                  ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/30 -translate-y-0.5' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
+                  ? 'bg-[#C89B3C] text-[#101828] font-bold shadow-md shadow-[#C89B3C]/20 -translate-y-0.5' 
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 font-medium'
               }`}
             >
-              <Lock size={18} className={activeTab === 'admin' ? 'text-sky-100' : 'text-slate-400'} />
+              <Lock size={18} className={activeTab === 'admin' ? 'text-[#101828]' : 'text-[#C89B3C]'} />
               <span> Override Vault</span>
             </button>
 
@@ -2221,25 +2222,25 @@ ${JSON.stringify(webhookPayload, null, 2)}
                 </p>
 
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-blue-600">
-                    <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
-                      <Flame size={18} className="text-blue-600" />
+                  <div className="bg-white border border-[#EAECF0] rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-[#C89B3C]">
+                    <h3 className="font-display text-lg font-extrabold text-[#101828] pb-1 flex items-center space-x-2">
+                      <Flame size={18} className="text-[#C89B3C]" />
                       <span> TOURNAMENT HIGHLIGHTS</span>
                     </h3>
-                    <ul className="space-y-2 text-slate-750 text-sm font-sans mt-3">
+                    <ul className="space-y-2 text-[#344054] text-sm font-sans mt-3">
                       <li><strong>📅 MATCH SCHEDULE:</strong> 08-08-2026 &amp; 09-08-2026</li>
                       <li><strong>📍 CENTRAL HOST VENUE:</strong> chapparadakallu ground, devanahalli</li>
                       <li><strong>🏏 FORMAT:</strong> 4 over wilson ball tournament</li>
                     </ul>
                   </div>
 
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-pink-600 flex flex-col justify-between">
+                  <div className="bg-white border border-[#EAECF0] rounded-xl p-6 shadow-sm hover:shadow-md transition-all border-l-4 border-l-[#C89B3C] flex flex-col justify-between">
                     <div>
-                      <h3 className="font-display text-lg font-extrabold text-slate-900 pb-1 flex items-center space-x-2">
-                        <Instagram size={18} className="text-pink-600" />
+                      <h3 className="font-display text-lg font-extrabold text-[#101828] pb-1 flex items-center space-x-2">
+                        <Instagram size={18} className="text-[#C89B3C]" />
                         <span> CONNECT ON INSTAGRAM</span>
                       </h3>
-                      <p className="text-slate-600 text-sm font-sans mt-3 leading-relaxed">
+                      <p className="text-[#667085] text-sm font-sans mt-3 leading-relaxed">
                         Follow the official MCC Cricketers Instagram handle for live updates, squad listings, match videos, and behind-the-scenes coverage of the <strong>Bandhavya Trophy 2026</strong>!
                       </p>
                     </div>
@@ -2248,9 +2249,9 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         href="https://www.instagram.com/_mcc_cricketers?utm_source=qr&igsh=MTMwNWp1ZzhyaWp1Ng%3D%3D" 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 bg-pink-600 hover:bg-pink-700 text-white font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md select-none hover:-translate-y-0.5"
+                        className="inline-flex items-center gap-2 bg-[#101828] hover:bg-[#1D2939] text-[#C89B3C] font-mono font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md select-none hover:-translate-y-0.5 border border-[#C89B3C]/30"
                       >
-                        <Instagram size={14} />
+                        <Instagram size={14} className="text-[#C89B3C]" />
                         <span>FOLLOW @_MCC_CRICKETERS</span>
                       </a>
                     </div>
@@ -2258,73 +2259,75 @@ ${JSON.stringify(webhookPayload, null, 2)}
                 </div>
 
                 {/* OFFICIAL MATCH SCHEDULE SECTION */}
-                <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-5 md:p-8 shadow-sm text-slate-900 relative overflow-hidden">
+                <div className="mt-8 bg-white border border-[#EAECF0] rounded-2xl p-5 md:p-8 shadow-sm text-[#1D2939] relative overflow-hidden">
                   {/* Subtle Background Accent */}
-                  <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-blue-50/60 via-indigo-50/30 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+                  <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-amber-50/40 via-slate-50/20 to-transparent rounded-full blur-3xl pointer-events-none"></div>
 
                   {/* Header */}
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200 relative z-10">
+                  <div className="flex flex-col gap-4 pb-6 border-b border-[#EAECF0] relative z-10">
                     <div>
                       <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5">
-                          <Swords size={12} className="text-blue-600" />
+                        <span className="bg-[#101828] text-[#C89B3C] border border-[#C89B3C]/40 text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                          <Swords size={12} className="text-[#C89B3C]" />
                           OFFICIAL FIXTURES
                         </span>
-                        <span className="text-xs text-slate-500 font-mono font-bold tracking-wider">
+                        <span className="text-xs text-[#667085] font-mono font-bold tracking-wider">
                           MCC BANDHAVYA TROPHY 2026
                         </span>
                       </div>
-                      <h3 className="font-sans font-black text-2xl md:text-3xl text-slate-900 tracking-tight flex items-center gap-2.5">
-                        <span className="text-amber-500">⚡</span>
-                        <span style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}>
+                      <h3 className="font-sans font-black text-2xl md:text-3xl text-[#101828] tracking-tight flex items-center gap-2.5">
+                        <span className="text-[#C89B3C]">⚡</span>
+                        <span style={{ fontFamily: "'Noto Sans Kannada', 'Poppins', system-ui, sans-serif" }}>
                           ಬಾಂಧವ್ಯ ಟ್ರೋಫಿ 2026 — ಪಂದ್ಯದ ವೇಳಾಪಟ್ಟಿ
                         </span>
                       </h3>
-                      <p className="text-xs text-slate-600 font-sans mt-1">
+                      <p className="text-xs text-[#667085] font-sans mt-1">
                         Match Schedule: Day 1 (8/8/26 - League 1 &amp; 2) | Day 2 (9/8/26 - League 3 &amp; Playoffs)
                       </p>
                     </div>
 
-                    {/* Stage Filter Buttons */}
-                    <div className="flex flex-wrap items-center gap-2 bg-slate-200/80 p-2 rounded-2xl border border-slate-300/80 shadow-inner my-2">
-                      <button
-                        type="button"
-                        onClick={() => setScheduleStageFilter('day1')}
-                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
-                          scheduleStageFilter === 'day1'
-                            ? 'bg-emerald-600 text-white border-emerald-700 shadow-md ring-2 ring-emerald-400/40 scale-[1.02]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-900 hover:border-emerald-300'
-                        }`}
-                      >
-                        <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'day1' ? 'bg-white animate-pulse' : 'bg-emerald-500'}`}></span>
-                        <span>DAY 1: LEAGUE 1 &amp; 2</span>
-                      </button>
+                    {/* Stage Filter Buttons - Placed below the title section */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] p-2.5 rounded-2xl border border-[#EAECF0] shadow-inner mt-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setScheduleStageFilter('day1')}
+                          className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                            scheduleStageFilter === 'day1'
+                              ? 'bg-[#101828] text-[#C89B3C] border-[#C89B3C] shadow-md ring-2 ring-[#C89B3C]/30 scale-[1.02]'
+                              : 'bg-white text-[#344054] border-[#EAECF0] hover:bg-slate-100 hover:text-[#101828]'
+                          }`}
+                        >
+                          <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'day1' ? 'bg-[#C89B3C] animate-pulse' : 'bg-[#16A34A]'}`}></span>
+                          <span>DAY 1: LEAGUE 1 &amp; 2</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setScheduleStageFilter('league3')}
-                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
-                          scheduleStageFilter === 'league3'
-                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-md ring-2 ring-indigo-400/40 scale-[1.02]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 hover:text-indigo-900 hover:border-indigo-300'
-                        }`}
-                      >
-                        <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'league3' ? 'bg-white animate-pulse' : 'bg-indigo-500'}`}></span>
-                        <span>DAY 2: LEAGUE 3 (TBD)</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setScheduleStageFilter('league3')}
+                          className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                            scheduleStageFilter === 'league3'
+                              ? 'bg-[#101828] text-[#C89B3C] border-[#C89B3C] shadow-md ring-2 ring-[#C89B3C]/30 scale-[1.02]'
+                              : 'bg-white text-[#344054] border-[#EAECF0] hover:bg-slate-100 hover:text-[#101828]'
+                          }`}
+                        >
+                          <span className={`w-2.5 h-2.5 rounded-full ${scheduleStageFilter === 'league3' ? 'bg-[#C89B3C] animate-pulse' : 'bg-[#101828]'}`}></span>
+                          <span>DAY 2: LEAGUE 3 (TBD)</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setScheduleStageFilter('playoffs')}
-                        className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
-                          scheduleStageFilter === 'playoffs'
-                            ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-md ring-2 ring-amber-400/50 scale-[1.02]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50 hover:text-amber-900 hover:border-amber-300'
-                        }`}
-                      >
-                        <span className="text-sm">🏆</span>
-                        <span>PLAYOFFS &amp; FINALS</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setScheduleStageFilter('playoffs')}
+                          className={`px-4 py-2.5 rounded-xl text-xs font-mono font-black transition-all cursor-pointer flex items-center gap-2 border shadow-xs ${
+                            scheduleStageFilter === 'playoffs'
+                              ? 'bg-[#C89B3C] text-[#101828] border-[#C89B3C] shadow-md ring-2 ring-[#C89B3C]/50 scale-[1.02]'
+                              : 'bg-white text-[#344054] border-[#EAECF0] hover:bg-amber-50 hover:text-[#101828]'
+                          }`}
+                        >
+                          <span className="text-sm">🏆</span>
+                          <span>PLAYOFFS &amp; FINALS</span>
+                        </button>
+                      </div>
 
                       <button
                         type="button"
@@ -2341,79 +2344,79 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             }
                           }
                         }}
-                        className="ml-auto px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-700 shadow-xs cursor-pointer transition-all flex items-center gap-1.5 uppercase"
+                        className="px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold bg-[#101828] hover:bg-[#1D2939] text-[#C89B3C] border border-[#C89B3C]/40 shadow-xs cursor-pointer transition-all flex items-center gap-1.5 uppercase"
                       >
-                        <Lock size={12} className="text-amber-400" />
+                        <Lock size={12} className="text-[#C89B3C]" />
                         <span>Edit Schedule</span>
                       </button>
                     </div>
                   </div>
 
                   {/* Tournament Metadata Bar */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3.5 my-5 bg-slate-50 border border-slate-200 rounded-xl px-4 text-xs font-mono relative z-10">
-                    <div className="flex items-center gap-2.5 text-slate-700">
-                      <Calendar size={16} className="text-amber-600 shrink-0" />
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3.5 my-5 bg-[#F8FAFC] border border-[#EAECF0] rounded-xl px-4 text-xs font-mono relative z-10">
+                    <div className="flex items-center gap-2.5 text-[#344054]">
+                      <Calendar size={16} className="text-[#C89B3C] shrink-0" />
                       <div>
-                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">DATES / ದಿನಾಂಕ</span>
-                        <span className="font-bold text-slate-900 text-xs">8/8/26 &amp; 9/8/26</span>
+                        <span className="text-[9px] text-[#667085] block uppercase tracking-wider font-semibold">DATES / ದಿನಾಂಕ</span>
+                        <span className="font-bold text-[#101828] text-xs">8/8/26 &amp; 9/8/26</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2.5 text-slate-700">
-                      <MapPin size={16} className="text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2.5 text-[#344054]">
+                      <MapPin size={16} className="text-[#16A34A] shrink-0" />
                       <div>
-                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">PLACE / ಸ್ಥಳ</span>
-                        <span className="font-bold text-slate-900 text-xs">Chapparadakallu</span>
+                        <span className="text-[9px] text-[#667085] block uppercase tracking-wider font-semibold">PLACE / ಸ್ಥಳ</span>
+                        <span className="font-bold text-[#101828] text-xs">Chapparadakallu</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2.5 text-slate-700">
-                      <Trophy size={16} className="text-blue-600 shrink-0" />
+                    <div className="flex items-center gap-2.5 text-[#344054]">
+                      <Trophy size={16} className="text-[#C89B3C] shrink-0" />
                       <div>
-                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">ORGANIZER / ಆಯೋಜಕರು</span>
-                        <span className="font-bold text-slate-900 text-xs">MCC JUNIORS</span>
+                        <span className="text-[9px] text-[#667085] block uppercase tracking-wider font-semibold">ORGANIZER / ಆಯೋಜಕರು</span>
+                        <span className="font-bold text-[#101828] text-xs">MCC JUNIORS</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2.5 text-slate-700">
-                      <Clock size={16} className="text-indigo-600 shrink-0" />
+                    <div className="flex items-center gap-2.5 text-[#344054]">
+                      <Clock size={16} className="text-[#101828] shrink-0" />
                       <div>
-                        <span className="text-[9px] text-slate-500 block uppercase tracking-wider font-semibold">TIMINGS / ಸಮಯ</span>
-                        <span className="font-bold text-slate-900 text-xs">8:30 AM – 6:30 PM</span>
+                        <span className="text-[9px] text-[#667085] block uppercase tracking-wider font-semibold">TIMINGS / ಸಮಯ</span>
+                        <span className="font-bold text-[#101828] text-xs">8:30 AM – 6:30 PM</span>
                       </div>
                     </div>
                   </div>
 
                   {/* VISUAL PLAYOFF BRACKET GUI */}
                   {scheduleStageFilter === 'playoffs' && (
-                    <div className="mb-8 bg-gradient-to-br from-amber-50/80 via-white to-blue-50/80 border-2 border-amber-300 rounded-2xl p-5 md:p-6 shadow-sm relative overflow-hidden">
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-amber-200">
+                    <div className="mb-8 bg-[#F8FAFC] border-2 border-[#C89B3C]/50 rounded-2xl p-5 md:p-6 shadow-sm relative overflow-hidden">
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#EAECF0]">
                         <div className="flex items-center gap-2">
-                          <Trophy size={20} className="text-amber-600" />
+                          <Trophy size={20} className="text-[#C89B3C]" />
                           <h4 
-                            style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
-                            className="font-sans text-base md:text-lg font-black uppercase text-amber-900 tracking-tight flex items-center gap-2"
+                            style={{ fontFamily: "'Noto Sans Kannada', 'Poppins', system-ui, sans-serif" }}
+                            className="font-sans text-base md:text-lg font-black uppercase text-[#101828] tracking-tight flex items-center gap-2"
                           >
                             🏆 DAY 2 PLAYOFF &amp; FINALS BRACKET // ಪ್ಲೇಆಫ್ಸ್ ಮತ್ತು ಫೈನಲ್ಸ್ ನಕ್ಷೆ
                           </h4>
                         </div>
-                        <span className="text-[10px] font-mono font-extrabold bg-amber-400 text-slate-950 px-3 py-1 rounded-full uppercase">
+                        <span className="text-[10px] font-mono font-extrabold bg-[#C89B3C] text-[#101828] px-3 py-1 rounded-full uppercase shadow-xs">
                           MATCHES 19, 20 &amp; 21
                         </span>
                       </div>
 
-                      {/* Bracket Grid GUI */}
-                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 relative z-10">
-                        {/* QUALIFIER 1 CARD */}
-                        <div className="bg-white border-2 border-blue-300 rounded-xl p-4 shadow-xs relative flex flex-col justify-between">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="bg-blue-600 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded uppercase">
+                      {/* Bracket Stacked GUI: Match 19, Match 20 below Match 19, Match 21 below Match 20 */}
+                      <div className="flex flex-col gap-4 relative z-10">
+                        {/* QUALIFIER 1 CARD (MATCH #19) */}
+                        <div className="bg-white border-2 border-[#C89B3C]/60 rounded-2xl p-4 md:p-5 shadow-sm relative flex flex-col gap-3">
+                          <div className="flex items-center justify-between border-b border-[#EAECF0] pb-2">
+                            <span className="bg-[#101828] text-[#C89B3C] font-mono font-black text-[11px] px-2.5 py-0.5 rounded-md uppercase">
                               MATCH #19 • QUALIFIER 1
                             </span>
-                            <span className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1">
-                              <Clock size={11} className="text-blue-600" />
+                            <span className="text-[11px] font-mono font-bold text-[#667085] flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#EAECF0]">
+                              <Clock size={12} className="text-[#C89B3C]" />
                               02:00 PM - 03:00 PM
                             </span>
                           </div>
                           
-                          <div className="my-2 space-y-2">
+                          <div className="py-1">
                             {(() => {
                               const match19 = matchSchedule.find(m => m.matchNumber === 19);
                               const team1Name = match19?.team1 || "QUALIFIED TEAM 1";
@@ -2422,14 +2425,18 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
                               return (
                                 <>
-                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
-                                  <div className="text-center font-mono font-black text-[10px] text-amber-600">VS</div>
-                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
+                                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                                    <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
+                                    <div className="w-9 h-9 rounded-full bg-[#101828] text-[#C89B3C] font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-[#C89B3C]/40">
+                                      VS
+                                    </div>
+                                    <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
+                                  </div>
                                   
                                   {winnerName && (
-                                    <div className="mt-2 text-center bg-emerald-100 text-emerald-950 border border-emerald-300 font-mono font-black text-[11px] py-1 px-2 rounded-lg flex items-center justify-center gap-1 shadow-2xs">
-                                      <Trophy size={13} className="text-amber-500 fill-amber-400" />
-                                      <span>WINNER: {winnerName}</span>
+                                    <div className="mt-3 text-center bg-emerald-50 text-[#16A34A] border border-emerald-300 font-mono font-black text-xs py-1.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs">
+                                      <Trophy size={14} className="text-[#C89B3C] fill-[#C89B3C]" />
+                                      <span>MATCH #19 WINNER: {winnerName}</span>
                                     </div>
                                   )}
                                 </>
@@ -2437,31 +2444,31 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             })()}
                           </div>
 
-                          <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[10px] font-mono">
-                            <div className="flex items-center gap-1 text-emerald-700 bg-emerald-50 p-1.5 rounded border border-emerald-200">
+                          <div className="pt-2 border-t border-[#EAECF0] flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                            <div className="flex items-center gap-1 text-[#16A34A] bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
                               <Sparkles size={12} className="shrink-0" />
-                              <span>WINNER &rarr; Advances to GRAND FINALS</span>
+                              <span>WINNER &rarr; Advances directly to GRAND FINALS (Match #21)</span>
                             </div>
-                            <div className="flex items-center gap-1 text-amber-800 bg-amber-50 p-1.5 rounded border border-amber-200">
+                            <div className="flex items-center gap-1 text-[#C89B3C] bg-amber-50 p-1.5 rounded-lg border border-amber-200">
                               <RotateCcw size={12} className="shrink-0" />
-                              <span>LOSER &rarr; Plays Qualifier 2</span>
+                              <span>LOSER &rarr; Plays Qualifier 2 (Match #20)</span>
                             </div>
                           </div>
                         </div>
 
-                        {/* QUALIFIER 2 CARD */}
-                        <div className="bg-white border-2 border-indigo-300 rounded-xl p-4 shadow-xs relative flex flex-col justify-between">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="bg-indigo-600 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded uppercase">
+                        {/* QUALIFIER 2 CARD (MATCH #20) */}
+                        <div className="bg-white border-2 border-[#C89B3C]/60 rounded-2xl p-4 md:p-5 shadow-sm relative flex flex-col gap-3">
+                          <div className="flex items-center justify-between border-b border-[#EAECF0] pb-2">
+                            <span className="bg-[#101828] text-[#C89B3C] font-mono font-black text-[11px] px-2.5 py-0.5 rounded-md uppercase">
                               MATCH #20 • QUALIFIER 2
                             </span>
-                            <span className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1">
-                              <Clock size={11} className="text-indigo-600" />
+                            <span className="text-[11px] font-mono font-bold text-[#667085] flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#EAECF0]">
+                              <Clock size={12} className="text-[#C89B3C]" />
                               03:15 PM - 04:15 PM
                             </span>
                           </div>
 
-                          <div className="my-2 space-y-2">
+                          <div className="py-1">
                             {(() => {
                               const match20 = matchSchedule.find(m => m.matchNumber === 20);
                               const team1Name = match20?.team1 || "LOSER OF QUALIFIER 1";
@@ -2470,14 +2477,18 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
                               return (
                                 <>
-                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-amber-50/70 border-amber-200 text-amber-900" />
-                                  <div className="text-center font-mono font-black text-[10px] text-indigo-600">VS</div>
-                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-slate-50 border-slate-200 text-slate-900" />
+                                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                                    <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-amber-50/70 border-amber-200 text-amber-900" />
+                                    <div className="w-9 h-9 rounded-full bg-[#101828] text-[#C89B3C] font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-[#C89B3C]/40">
+                                      VS
+                                    </div>
+                                    <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
+                                  </div>
 
                                   {winnerName && (
-                                    <div className="mt-2 text-center bg-emerald-100 text-emerald-950 border border-emerald-300 font-mono font-black text-[11px] py-1 px-2 rounded-lg flex items-center justify-center gap-1 shadow-2xs">
-                                      <Trophy size={13} className="text-amber-500 fill-amber-400" />
-                                      <span>WINNER: {winnerName}</span>
+                                    <div className="mt-3 text-center bg-emerald-50 text-[#16A34A] border border-emerald-300 font-mono font-black text-xs py-1.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs">
+                                      <Trophy size={14} className="text-[#C89B3C] fill-[#C89B3C]" />
+                                      <span>MATCH #20 WINNER: {winnerName}</span>
                                     </div>
                                   )}
                                 </>
@@ -2485,32 +2496,32 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             })()}
                           </div>
 
-                          <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[10px] font-mono">
-                            <div className="flex items-center gap-1 text-emerald-700 bg-emerald-50 p-1.5 rounded border border-emerald-200">
+                          <div className="pt-2 border-t border-[#EAECF0] flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                            <div className="flex items-center gap-1 text-[#16A34A] bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
                               <Sparkles size={12} className="shrink-0" />
-                              <span>WINNER &rarr; Advances to GRAND FINALS</span>
+                              <span>WINNER &rarr; Advances to GRAND FINALS (Match #21)</span>
                             </div>
-                            <div className="flex items-center gap-1 text-rose-700 bg-rose-50 p-1.5 rounded border border-rose-200">
+                            <div className="flex items-center gap-1 text-[#D92D20] bg-red-50 p-1.5 rounded-lg border border-red-200">
                               <X size={12} className="shrink-0" />
                               <span>LOSER &rarr; Eliminated</span>
                             </div>
                           </div>
                         </div>
 
-                        {/* GRAND FINALS CARD */}
-                        <div className="bg-gradient-to-b from-amber-50 to-white border-2 border-amber-400 rounded-xl p-4 shadow-md relative flex flex-col justify-between">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="bg-amber-500 text-slate-950 font-mono font-extrabold text-[10px] px-2 py-0.5 rounded uppercase flex items-center gap-1">
-                              <Trophy size={11} />
+                        {/* GRAND FINALS CARD (MATCH #21) */}
+                        <div style={{ background: "linear-gradient(135deg, #C89B3C, #E9C46A)" }} className="border-2 border-[#C89B3C] rounded-2xl p-4 md:p-5 shadow-md relative flex flex-col gap-3 text-[#101828]">
+                          <div className="flex items-center justify-between border-b border-[#101828]/20 pb-2">
+                            <span className="bg-[#101828] text-[#C89B3C] font-mono font-extrabold text-[11px] px-2.5 py-0.5 rounded-md uppercase flex items-center gap-1 shadow-xs">
+                              <Trophy size={12} className="text-[#C89B3C]" />
                               MATCH #21 • GRAND FINALS
                             </span>
-                            <span className="text-[10px] font-mono font-bold text-slate-700 flex items-center gap-1">
-                              <Clock size={11} className="text-amber-600" />
+                            <span className="text-[11px] font-mono font-bold text-[#101828] flex items-center gap-1 bg-white/70 px-2.5 py-1 rounded-lg">
+                              <Clock size={12} className="text-[#101828]" />
                               04:45 PM - 06:15 PM
                             </span>
                           </div>
 
-                          <div className="my-2 space-y-2">
+                          <div className="py-1">
                             {(() => {
                               const match21 = matchSchedule.find(m => m.matchNumber === 21);
                               const team1Name = match21?.team1 || "WINNER OF QUALIFIER 1";
@@ -2519,13 +2530,17 @@ ${JSON.stringify(webhookPayload, null, 2)}
 
                               return (
                                 <>
-                                  <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-amber-100/80 border-amber-300 text-amber-950 font-bold" />
-                                  <div className="text-center font-mono font-black text-xs text-amber-700">VS</div>
-                                  <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-emerald-100/80 border-emerald-300 text-emerald-950 font-bold" />
+                                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                                    <MatchTeamBox teamName={team1Name} winnerName={winnerName} defaultClasses="bg-white/90 border-[#101828]/20 text-[#101828] font-bold" />
+                                    <div className="w-10 h-10 rounded-full bg-[#101828] text-[#C89B3C] font-black text-sm font-mono flex items-center justify-center shadow-md shrink-0 border border-[#101828]">
+                                      VS
+                                    </div>
+                                    <MatchTeamBox teamName={team2Name} winnerName={winnerName} defaultClasses="bg-white/90 border-[#101828]/20 text-[#101828] font-bold" />
+                                  </div>
 
                                   {winnerName && (
-                                    <div className="mt-3 text-center bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-slate-950 border-2 border-amber-500 font-mono font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md animate-pulse">
-                                      <Trophy size={16} className="text-amber-800 fill-amber-700" />
+                                    <div className="mt-4 text-center bg-[#101828] text-[#C89B3C] border-2 border-[#101828] font-mono font-black text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                                      <Trophy size={18} className="text-[#C89B3C] fill-[#C89B3C]" />
                                       <span>TOURNAMENT CHAMPION: {winnerName}</span>
                                     </div>
                                   )}
@@ -2534,10 +2549,10 @@ ${JSON.stringify(webhookPayload, null, 2)}
                             })()}
                           </div>
 
-                          <div className="mt-2 pt-2 border-t border-amber-200/80 space-y-1 text-[10px] font-mono">
-                            <div className="flex items-center gap-1 text-amber-900 bg-amber-100/80 p-1.5 rounded-lg border border-amber-300 font-bold">
-                              <Trophy size={12} className="shrink-0 text-amber-600 fill-amber-400" />
-                              <span>WINNER &rarr; KCL 2026 CHAMPION 🏆</span>
+                          <div className="pt-2 border-t border-[#101828]/20 flex items-center justify-center text-[11px] font-mono">
+                            <div className="flex items-center gap-1.5 text-[#101828] bg-white/90 px-3 py-1.5 rounded-lg border border-[#101828]/20 font-bold shadow-xs">
+                              <Trophy size={14} className="shrink-0 text-[#101828] fill-[#C89B3C]" />
+                              <span>WINNER &rarr; BANDHAVYA TROPHY 2026 CHAMPION 🏆</span>
                             </div>
                           </div>
                         </div>
@@ -2549,22 +2564,22 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   {scheduleStageFilter === 'day1' && (
                     <div>
                       {/* Header Banner - League Stage 1 */}
-                      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-50/60 to-white border border-emerald-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                      <div className="bg-[#101828] text-white border border-[#C89B3C]/40 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse ring-4 ring-emerald-200/60"></div>
+                          <div className="w-3 h-3 rounded-full bg-[#16A34A] animate-pulse ring-4 ring-emerald-900/50"></div>
                           <div>
                             <h4 
-                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
-                              className="font-mono text-sm md:text-base font-black uppercase text-emerald-900 tracking-wider flex items-center gap-2"
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Poppins', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-[#C89B3C] tracking-wider flex items-center gap-2"
                             >
                               🏏 DAY 1 — LEAGUE STAGE 1 // ಲೀಗ್ ಹಂತ ೧
                             </h4>
-                            <p className="text-[11px] text-emerald-700/90 font-mono">
+                            <p className="text-[11px] text-slate-300 font-mono">
                               Saturday, August 8, 2026 • Opening Qualification Fixtures
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-mono font-black bg-emerald-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-emerald-700 uppercase">
+                        <span className="text-xs font-mono font-black bg-[#C89B3C] text-[#101828] px-3 py-1 rounded-xl shadow-2xs border border-[#C89B3C] uppercase">
                           MATCHES 1 – 6
                         </span>
                       </div>
@@ -2573,38 +2588,38 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         {matchSchedule.filter(m => m.stage === 'league1').map(match => (
                           <div 
                             key={`match-${match.matchNumber}`}
-                            className={`bg-white hover:bg-emerald-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
-                              match.winner && match.winner.trim() !== '' ? 'border-emerald-400 bg-emerald-50/20 ring-2 ring-emerald-300/60' : 'border-emerald-100/90 hover:border-emerald-300'
+                            className={`bg-white border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-[#16A34A] bg-emerald-50/20 ring-2 ring-emerald-300/60' : 'border-[#EAECF0] hover:border-[#C89B3C]'
                             }`}
                           >
                             <div className="flex items-center justify-between mb-3">
-                              <span className="bg-emerald-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                              <span className="bg-[#101828] text-[#C89B3C] font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
                                 MATCH #{match.matchNumber}
                                 {match.winner && match.winner.trim() !== '' && (
-                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                  <span className="bg-[#16A34A] text-white text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
                                 )}
                               </span>
-                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-emerald-50/80 px-2.5 py-1 rounded-lg border border-emerald-200/80 shadow-2xs">
-                                <Clock size={12} className="text-emerald-600" />
+                              <span className="text-[11px] font-mono font-bold text-[#344054] flex items-center gap-1.5 bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#EAECF0]">
+                                <Clock size={12} className="text-[#C89B3C]" />
                                 {match.timeSlot}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1 text-center">
-                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-emerald-50/40 border-emerald-200/80 text-emerald-950" />
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-amber-300">
+                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
+                              <div className="w-8 h-8 rounded-full bg-[#101828] text-[#C89B3C] font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-[#C89B3C]/40">
                                 VS
                               </div>
-                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-emerald-50/40 border-emerald-200/80 text-emerald-950" />
+                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
                             </div>
 
                             {match.winner && match.winner.trim() !== '' && (
-                              <div className="mt-2.5 pt-2 border-t border-emerald-200/80 flex items-center justify-between text-[11px] font-mono bg-emerald-100/80 px-2.5 py-1.5 rounded-xl border border-emerald-300">
-                                <span className="text-emerald-950 font-black flex items-center gap-1 uppercase">
-                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                              <div className="mt-2.5 pt-2 border-t border-[#EAECF0] flex items-center justify-between text-[11px] font-mono bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                                <span className="text-[#16A34A] font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-[#C89B3C] fill-[#C89B3C]" />
                                   <span>MATCH WINNER:</span>
                                 </span>
-                                <span className="font-black text-emerald-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-emerald-400 shadow-2xs">
+                                <span className="font-black text-[#16A34A] uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 shadow-2xs">
                                   {match.winner}
                                 </span>
                               </div>
@@ -2619,22 +2634,22 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   {scheduleStageFilter === 'day1' && (
                     <div className="mt-8">
                       {/* Header Banner - League Stage 2 */}
-                      <div className="bg-gradient-to-r from-sky-500/10 via-blue-50/60 to-white border border-blue-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                      <div className="bg-[#101828] text-white border border-[#C89B3C]/40 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-3 h-3 rounded-full bg-blue-600 animate-pulse ring-4 ring-blue-200/60"></div>
+                          <div className="w-3 h-3 rounded-full bg-[#C89B3C] animate-pulse ring-4 ring-amber-900/50"></div>
                           <div>
                             <h4 
-                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
-                              className="font-mono text-sm md:text-base font-black uppercase text-blue-900 tracking-wider flex items-center gap-2"
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Poppins', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-[#C89B3C] tracking-wider flex items-center gap-2"
                             >
                               ⚡ DAY 1 — LEAGUE STAGE 2 // ಲೀಗ್ ಹಂತ ೨
                             </h4>
-                            <p className="text-[11px] text-blue-700/90 font-mono">
-                              Saturday, August 8, 2026 • Winners & Losers Bracket Matches
+                            <p className="text-[11px] text-slate-300 font-mono">
+                              Saturday, August 8, 2026 • Winners &amp; Losers Bracket Matches
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-mono font-black bg-blue-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-blue-700 uppercase">
+                        <span className="text-xs font-mono font-black bg-[#C89B3C] text-[#101828] px-3 py-1 rounded-xl shadow-2xs border border-[#C89B3C] uppercase">
                           MATCHES 7 – 12
                         </span>
                       </div>
@@ -2643,19 +2658,19 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         {matchSchedule.filter(m => m.stage === 'league2').map(match => (
                           <div 
                             key={`match-${match.matchNumber}`}
-                            className={`bg-white hover:bg-blue-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
-                              match.winner && match.winner.trim() !== '' ? 'border-blue-400 bg-blue-50/20 ring-2 ring-blue-300/60' : 'border-blue-100/90 hover:border-blue-300'
+                            className={`bg-white border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-[#16A34A] bg-emerald-50/20 ring-2 ring-emerald-300/60' : 'border-[#EAECF0] hover:border-[#C89B3C]'
                             }`}
                           >
                             <div className="flex items-center justify-between mb-3">
-                              <span className="bg-blue-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                              <span className="bg-[#101828] text-[#C89B3C] font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
                                 MATCH #{match.matchNumber}
                                 {match.winner && match.winner.trim() !== '' && (
-                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                  <span className="bg-[#16A34A] text-white text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
                                 )}
                               </span>
-                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/80 shadow-2xs">
-                                <Clock size={12} className="text-blue-600" />
+                              <span className="text-[11px] font-mono font-bold text-[#344054] flex items-center gap-1.5 bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#EAECF0]">
+                                <Clock size={12} className="text-[#C89B3C]" />
                                 {match.timeSlot}
                               </span>
                             </div>
@@ -2664,25 +2679,25 @@ ${JSON.stringify(webhookPayload, null, 2)}
                               <MatchTeamBox 
                                 teamName={match.team1} 
                                 winnerName={match.winner} 
-                                defaultClasses={match.team1.includes('WINNER') ? 'text-emerald-900 bg-emerald-50/70 border-emerald-300' : match.team1.includes('LOSER') ? 'text-amber-900 bg-amber-50/70 border-amber-300' : 'text-blue-950 border-blue-200/80 bg-blue-50/40'} 
+                                defaultClasses={match.team1.includes('WINNER') ? 'text-[#16A34A] bg-emerald-50 border-emerald-300' : match.team1.includes('LOSER') ? 'text-[#D92D20] bg-red-50 border-red-200' : 'text-[#101828] border-[#EAECF0] bg-[#F8FAFC]'} 
                               />
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-blue-300">
+                              <div className="w-8 h-8 rounded-full bg-[#101828] text-[#C89B3C] font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-[#C89B3C]/40">
                                 VS
                               </div>
                               <MatchTeamBox 
                                 teamName={match.team2} 
                                 winnerName={match.winner} 
-                                defaultClasses={match.team2.includes('WINNER') ? 'text-emerald-900 bg-emerald-50/70 border-emerald-300' : match.team2.includes('LOSER') ? 'text-amber-900 bg-amber-50/70 border-amber-300' : 'text-blue-950 border-blue-200/80 bg-blue-50/40'} 
+                                defaultClasses={match.team2.includes('WINNER') ? 'text-[#16A34A] bg-emerald-50 border-emerald-300' : match.team2.includes('LOSER') ? 'text-[#D92D20] bg-red-50 border-red-200' : 'text-[#101828] border-[#EAECF0] bg-[#F8FAFC]'} 
                               />
                             </div>
 
                             {match.winner && match.winner.trim() !== '' && (
-                              <div className="mt-2.5 pt-2 border-t border-blue-200/80 flex items-center justify-between text-[11px] font-mono bg-blue-100/80 px-2.5 py-1.5 rounded-xl border border-blue-300">
-                                <span className="text-blue-950 font-black flex items-center gap-1 uppercase">
-                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                              <div className="mt-2.5 pt-2 border-t border-[#EAECF0] flex items-center justify-between text-[11px] font-mono bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                                <span className="text-[#16A34A] font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-[#C89B3C] fill-[#C89B3C]" />
                                   <span>MATCH WINNER:</span>
                                 </span>
-                                <span className="font-black text-blue-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-blue-400 shadow-2xs">
+                                <span className="font-black text-[#16A34A] uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 shadow-2xs">
                                   {match.winner}
                                 </span>
                               </div>
@@ -2697,22 +2712,22 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   {scheduleStageFilter === 'league3' && (
                     <div className="mt-8">
                       {/* Header Banner - League Stage 3 */}
-                      <div className="bg-gradient-to-r from-indigo-500/10 via-purple-50/60 to-white border border-indigo-200/90 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                      <div className="bg-[#101828] text-white border border-[#C89B3C]/40 rounded-2xl p-3.5 md:p-4 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-3 h-3 rounded-full bg-indigo-600 animate-pulse ring-4 ring-indigo-200/60"></div>
+                          <div className="w-3 h-3 rounded-full bg-[#C89B3C] animate-pulse ring-4 ring-amber-900/50"></div>
                           <div>
                             <h4 
-                              style={{ fontFamily: "'Noto Sans Kannada', 'Inter', system-ui, sans-serif" }}
-                              className="font-mono text-sm md:text-base font-black uppercase text-indigo-950 tracking-wider flex items-center gap-2"
+                              style={{ fontFamily: "'Noto Sans Kannada', 'Poppins', system-ui, sans-serif" }}
+                              className="font-mono text-sm md:text-base font-black uppercase text-[#C89B3C] tracking-wider flex items-center gap-2"
                             >
                               🔥 DAY 2 — LEAGUE STAGE 3 // ಲೀಗ್ ಹಂತ ೩
                             </h4>
-                            <p className="text-[11px] text-indigo-700/90 font-mono">
-                              Sunday, August 9, 2026 • Final Group Elimination & Qualification Matches
+                            <p className="text-[11px] text-slate-300 font-mono">
+                              Sunday, August 9, 2026 • Final Group Elimination &amp; Qualification Matches
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-mono font-black bg-indigo-600 text-white px-3 py-1 rounded-xl shadow-2xs border border-indigo-700 uppercase">
+                        <span className="text-xs font-mono font-black bg-[#C89B3C] text-[#101828] px-3 py-1 rounded-xl shadow-2xs border border-[#C89B3C] uppercase">
                           MATCHES 13 – 18
                         </span>
                       </div>
@@ -2721,38 +2736,38 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         {matchSchedule.filter(m => m.stage === 'league3').map(match => (
                           <div 
                             key={`match-${match.matchNumber}`}
-                            className={`bg-white hover:bg-indigo-50/20 border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
-                              match.winner && match.winner.trim() !== '' ? 'border-indigo-400 bg-indigo-50/20 ring-2 ring-indigo-300/60' : 'border-indigo-100/90 hover:border-indigo-300'
+                            className={`bg-white border rounded-2xl p-4 transition-all shadow-xs hover:shadow-md relative group ${
+                              match.winner && match.winner.trim() !== '' ? 'border-[#16A34A] bg-emerald-50/20 ring-2 ring-emerald-300/60' : 'border-[#EAECF0] hover:border-[#C89B3C]'
                             }`}
                           >
                             <div className="flex items-center justify-between mb-3">
-                              <span className="bg-indigo-600 text-white font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
+                              <span className="bg-[#101828] text-[#C89B3C] font-mono font-black text-[11px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shadow-2xs flex items-center gap-1.5">
                                 MATCH #{match.matchNumber}
                                 {match.winner && match.winner.trim() !== '' && (
-                                  <span className="bg-amber-400 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
+                                  <span className="bg-[#16A34A] text-white text-[9px] px-1.5 py-0.2 rounded font-black">RESULT</span>
                                 )}
                               </span>
-                              <span className="text-[11px] font-mono font-bold text-slate-700 flex items-center gap-1.5 bg-indigo-50/80 px-2.5 py-1 rounded-lg border border-indigo-200/80 shadow-2xs">
-                                <Clock size={12} className="text-indigo-600" />
+                              <span className="text-[11px] font-mono font-bold text-[#344054] flex items-center gap-1.5 bg-[#F8FAFC] px-2.5 py-1 rounded-lg border border-[#EAECF0]">
+                                <Clock size={12} className="text-[#C89B3C]" />
                                 {match.timeSlot}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1 text-center">
-                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-indigo-50/40 border-indigo-200/80 text-indigo-950" />
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-indigo-300">
+                              <MatchTeamBox teamName={match.team1} winnerName={match.winner} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
+                              <div className="w-8 h-8 rounded-full bg-[#101828] text-[#C89B3C] font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 border border-[#C89B3C]/40">
                                 VS
                               </div>
-                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-indigo-50/40 border-indigo-200/80 text-indigo-950" />
+                              <MatchTeamBox teamName={match.team2} winnerName={match.winner} defaultClasses="bg-[#F8FAFC] border-[#EAECF0] text-[#101828]" />
                             </div>
 
                             {match.winner && match.winner.trim() !== '' && (
-                              <div className="mt-2.5 pt-2 border-t border-indigo-200/80 flex items-center justify-between text-[11px] font-mono bg-indigo-100/80 px-2.5 py-1.5 rounded-xl border border-indigo-300">
-                                <span className="text-indigo-950 font-black flex items-center gap-1 uppercase">
-                                  <Trophy size={13} className="text-amber-600 fill-amber-400" />
+                              <div className="mt-2.5 pt-2 border-t border-[#EAECF0] flex items-center justify-between text-[11px] font-mono bg-emerald-50 px-2.5 py-1.5 rounded-xl border border-emerald-200">
+                                <span className="text-[#16A34A] font-black flex items-center gap-1 uppercase">
+                                  <Trophy size={13} className="text-[#C89B3C] fill-[#C89B3C]" />
                                   <span>MATCH WINNER:</span>
                                 </span>
-                                <span className="font-black text-indigo-950 uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-indigo-400 shadow-2xs">
+                                <span className="font-black text-[#16A34A] uppercase tracking-tight bg-white px-2.5 py-0.5 rounded-lg border border-emerald-300 shadow-2xs">
                                   {match.winner}
                                 </span>
                               </div>
@@ -2764,9 +2779,9 @@ ${JSON.stringify(webhookPayload, null, 2)}
                   )}
                 </div>
 
-                <div className="border border-amber-200 bg-amber-50 rounded-xl p-6 flex flex-col gap-2 shadow-sm text-slate-800 text-xs mt-6">
-                  <h4 className="font-display font-bold pb-1 flex items-center space-x-2 text-amber-800 text-sm">
-                    <AlertTriangle size={16} />
+                <div className="border border-[#C89B3C]/40 bg-[#F8FAFC] rounded-xl p-6 flex flex-col gap-2 shadow-sm text-[#344054] text-xs mt-6">
+                  <h4 className="font-display font-bold pb-1 flex items-center space-x-2 text-[#101828] text-sm">
+                    <AlertTriangle size={16} className="text-[#C89B3C]" />
                     <span>⚠️ MANDATORY DISCLOSURE:</span>
                   </h4>
                   All candidates registering through the player portal must feed unique Aadhaar IDs. Double Registrations or faulty payment overrides on server side will cause permanent league expulsion blacklists. Use UPI or Cards with native authorization screens.
