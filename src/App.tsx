@@ -795,7 +795,7 @@ export default function App() {
   const toggleTheme = (theme: 'heritage' | 'spiderman') => {
     if (theme === 'spiderman') {
       setWebShootAnim(true);
-      setTimeout(() => setWebShootAnim(false), 850);
+      setTimeout(() => setWebShootAnim(false), 2400);
     }
     setAppTheme(theme);
     localStorage.setItem("mcc_app_theme", theme);
@@ -1303,6 +1303,18 @@ export default function App() {
   // Administrative Inline Editing States
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [editingOwner, setEditingOwner] = useState<Owner | null>(null);
+
+  // Spider-Man Theme Web Shot Splatter Animations State
+  const [webImpacts, setWebImpacts] = useState<Array<{ id: number; x: number; y: number }>>([]);
+
+  const triggerWebShotAt = (x: number, y: number) => {
+    if (appTheme !== 'spiderman') return;
+    const id = Date.now() + Math.random();
+    setWebImpacts(prev => [...prev.slice(-8), { id, x, y }]);
+    setTimeout(() => {
+      setWebImpacts(prev => prev.filter(w => w.id !== id));
+    }, 900);
+  };
 
   // Dynamic fetcher engine for real-time ledger sync
   const fetchPlayersAndOwners = async () => {
@@ -2041,21 +2053,259 @@ ${JSON.stringify(webhookPayload, null, 2)}
   };
 
   return (
-    <div className={`min-h-screen p-4 md:p-6 lg:p-8 flex flex-col justify-between font-sans transition-colors duration-400 ${
+    <div 
+      onClick={(e) => {
+        // Trigger web shoot splatter on direct background clicks in Spiderman mode
+        if (appTheme === 'spiderman') {
+          const target = e.target as HTMLElement;
+          if (target.tagName === 'DIV' || target.tagName === 'BODY' || target.tagName === 'MAIN') {
+            triggerWebShotAt(e.clientX, e.clientY);
+          }
+        }
+      }}
+      className={`min-h-screen p-4 md:p-6 lg:p-8 flex flex-col justify-between font-sans transition-colors duration-400 ${
       appTheme === 'spiderman' ? 'bg-[#080d1a] text-slate-100 spidey-web-overlay selection:bg-[#E53935] selection:text-white' : 'bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white'
     }`}>
-      {/* Spider-Man Web Shooter Burst Transition Effect */}
+      {/* Spider-Man Full Cinematic Swinging Entrance Reveal Animation */}
       {webShootAnim && (
-        <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center bg-[#0a0f1d]/50 backdrop-blur-xs transition-all">
-          <div className="relative flex items-center justify-center animate-web-pulse">
-            <div className="w-64 h-64 md:w-96 md:h-96 rounded-full border-4 border-[#FF1744] flex flex-col items-center justify-center bg-[#E53935]/30 shadow-[0_0_80px_#FF1744]">
-              <span className="text-6xl md:text-8xl animate-bounce">🕸️🕷️🕸️</span>
-              <span className="text-white font-mono font-black text-xs md:text-sm tracking-widest mt-3 uppercase bg-[#101828]/90 px-4 py-1.5 rounded-full border border-[#FF1744] shadow-lg">
-                THWIP! SPIDER-MAN MODE ACTIVATED
-              </span>
+        <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center bg-[#030712]/90 backdrop-blur-md transition-all overflow-hidden">
+          {/* Background Web Rays & Radial Glow */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none">
+            <svg width="100%" height="100%" viewBox="0 0 800 800" className="animate-web-spin">
+              <polygon points="400,50 650,150 750,400 650,650 400,750 150,650 50,400 150,150" fill="none" stroke="#FF1744" strokeWidth="2" />
+              <polygon points="400,120 580,200 680,400 580,600 400,680 220,600 120,400 220,200" fill="none" stroke="#00F0FF" strokeWidth="1.5" />
+              <polygon points="400,200 500,250 600,400 500,550 400,600 300,550 200,400 300,250" fill="none" stroke="#FFFFFF" strokeWidth="1.5" />
+              <line x1="400" y1="0" x2="400" y2="800" stroke="#FF1744" strokeWidth="2" />
+              <line x1="0" y1="400" x2="800" y2="400" stroke="#FF1744" strokeWidth="2" />
+              <line x1="120" y1="120" x2="680" y2="680" stroke="#00F0FF" strokeWidth="1.5" />
+              <line x1="680" y1="120" x2="120" y2="680" stroke="#00F0FF" strokeWidth="1.5" />
+            </svg>
+          </div>
+
+          {/* Web Lines Shooting across screen */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none">
+            <line x1="0" y1="0" x2="50%" y2="50%" stroke="#FFFFFF" strokeWidth="3" className="animate-web-line-shoot" />
+            <line x1="100%" y1="0" x2="50%" y2="50%" stroke="#FFFFFF" strokeWidth="3" className="animate-web-line-shoot" />
+            <line x1="0" y1="100%" x2="50%" y2="50%" stroke="#FF1744" strokeWidth="2" className="animate-web-line-shoot" />
+            <line x1="100%" y1="100%" x2="50%" y2="50%" stroke="#FF1744" strokeWidth="2" className="animate-web-line-shoot" />
+          </svg>
+
+          {/* Central Container: Spider-Man Swinging Down */}
+          <div className="relative flex flex-col items-center justify-center z-10">
+            {/* Hanging Web Line from Top */}
+            <div className="absolute -top-96 w-1 h-96 bg-gradient-to-b from-white via-[#FF1744] to-[#E53935] shadow-[0_0_15px_#FF1744]"></div>
+
+            {/* Spider-Man Hero Character SVG swinging down */}
+            <div className="animate-spidey-swing relative flex flex-col items-center">
+              {/* Spider Sense Lightning Arcs around head */}
+              <div className="absolute -top-10 flex items-center justify-center gap-3 animate-spider-sense">
+                <span className="text-yellow-400 font-mono font-black text-2xl drop-shadow-[0_0_10px_#FFD54F]">⚡</span>
+                <span className="text-[#FF1744] font-mono font-black text-xs px-2.5 py-0.5 rounded-full bg-black/90 border border-[#FF1744] uppercase tracking-widest shadow-lg">
+                  SPIDER-SENSE TINGLING!
+                </span>
+                <span className="text-yellow-400 font-mono font-black text-2xl drop-shadow-[0_0_10px_#FFD54F]">⚡</span>
+              </div>
+
+              {/* Full Detailed Spider-Man Figure */}
+              <svg width="220" height="260" viewBox="0 0 200 240" className="drop-shadow-[0_0_35px_rgba(255,23,68,0.95)]">
+                {/* Legs */}
+                <path d="M70,160 L40,220 L20,225" stroke="#1A237E" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <path d="M130,160 L160,220 L180,225" stroke="#1A237E" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                {/* Red Boots */}
+                <path d="M40,220 L20,225" stroke="#E53935" strokeWidth="24" strokeLinecap="round" fill="none" />
+                <path d="M160,220 L180,225" stroke="#E53935" strokeWidth="24" strokeLinecap="round" fill="none" />
+                {/* Blue Thighs */}
+                <path d="M85,130 L70,160 M115,130 L130,160" stroke="#1A237E" strokeWidth="24" strokeLinecap="round" fill="none" />
+                {/* Chest & Torso */}
+                <path d="M60,85 C60,65 140,65 140,85 L130,140 C130,150 70,150 70,140 Z" fill="#E53935" stroke="#101828" strokeWidth="3" />
+                {/* Blue Torso Sides */}
+                <path d="M60,95 Q75,115 70,140" fill="none" stroke="#1A237E" strokeWidth="16" />
+                <path d="M140,95 Q125,115 130,140" fill="none" stroke="#1A237E" strokeWidth="16" />
+                {/* Black Spider Chest Emblem */}
+                <path d="M100,95 L92,105 L100,120 L108,105 Z" fill="#101828" />
+                <path d="M100,105 L75,90 M100,105 L125,90 M100,110 L72,110 M100,110 L128,110 M100,115 L78,128 M100,115 L122,128" stroke="#101828" strokeWidth="2.5" strokeLinecap="round" />
+                {/* Arms Extending for Web Shoot */}
+                <path d="M65,85 L20,100 L5,90" stroke="#E53935" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <path d="M135,85 L180,100 L195,90" stroke="#E53935" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                {/* Web Shooters on Wrists */}
+                <circle cx="20" cy="100" r="8" fill="#101828" stroke="#00F0FF" strokeWidth="2" />
+                <circle cx="180" cy="100" r="8" fill="#101828" stroke="#00F0FF" strokeWidth="2" />
+                {/* Spider-Man Head */}
+                <path d="M100,20 C70,20 60,45 60,68 C60,90 80,100 100,100 C120,100 140,90 140,68 C140,45 130,20 100,20 Z" fill="#E53935" stroke="#101828" strokeWidth="3.5" />
+                {/* Head Webbing Lines */}
+                <path d="M100,20 L100,100 M60,68 L140,68 M70,40 L130,88 M70,88 L130,40" stroke="#101828" strokeWidth="1.5" opacity="0.5" />
+                {/* Eye Lenses */}
+                <path d="M72,55 C80,42 94,52 96,72 C85,75 72,70 72,55 Z" fill="#FFFFFF" stroke="#101828" strokeWidth="4" />
+                <path d="M128,55 C120,42 106,52 104,72 C115,75 128,70 128,55 Z" fill="#FFFFFF" stroke="#101828" strokeWidth="4" />
+              </svg>
+
+              {/* Dynamic Comic Sound FX Badge */}
+              <div className="animate-comic-pop mt-2 flex flex-col items-center">
+                <div className="bg-gradient-to-r from-[#FF1744] via-[#E53935] to-[#1A237E] text-white px-6 py-2 rounded-2xl border-2 border-white shadow-[0_0_30px_#FF1744] transform -rotate-3 flex items-center gap-2">
+                  <span className="text-2xl font-black font-mono">THWIP!</span>
+                  <span className="text-xl">🕸️</span>
+                  <span className="font-display font-black text-sm tracking-wider uppercase">SPIDER-MAN ARRIVES!</span>
+                </div>
+                <p className="text-xs font-mono font-bold text-[#00F0FF] mt-2 tracking-widest bg-black/90 px-4 py-1 rounded-full border border-[#00F0FF]/50 shadow-md">
+                  MCC BANDHAVYA TROPHY 2026 // SPIDER-VERSE ACTIVATED
+                </p>
+              </div>
             </div>
           </div>
         </div>
+      )}
+
+      {/* ==============================================================================
+          SPIDER-MAN THEME SPECIAL ANIMATIONS & OVERLAYS
+         ============================================================================== */}
+      {appTheme === 'spiderman' && (
+        <>
+          {/* 1. HANGING SPIDERMAN FROM TOP OF VIEWPORT */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerWebShotAt(e.clientX, e.clientY);
+              logSystemMsg("[🕸️] SPIDERMAN_ACTION: Web string thwip deployed!");
+            }}
+            className="fixed top-0 right-10 md:right-32 z-40 cursor-pointer group animate-spidey-drop animate-spidey-hang"
+            title="Click Spiderman to shoot web!"
+          >
+            {/* Glowing Web Thread hanging down */}
+            <div className="w-0.5 h-32 md:h-44 bg-gradient-to-b from-white via-red-400 to-[#E53935] mx-auto shadow-[0_0_8px_rgba(255,23,68,0.9)]"></div>
+            
+            {/* Upside down Spiderman figure */}
+            <div className="relative -mt-1 flex flex-col items-center">
+              <div className="relative transform hover:scale-115 transition-transform">
+                <svg width="65" height="75" viewBox="0 0 100 120" className="drop-shadow-[0_0_15px_rgba(229,57,53,0.95)]">
+                  {/* Head upside down */}
+                  <path d="M50,110 C30,110 20,85 20,65 C20,45 35,35 50,35 C65,35 80,45 80,65 C80,85 70,110 50,110 Z" fill="#E53935" stroke="#1A237E" strokeWidth="3" />
+                  {/* Web Suit Line Patterns */}
+                  <path d="M50,35 L50,110 M20,65 L80,65 M28,48 L72,82 M28,82 L72,48" stroke="#101828" strokeWidth="1.5" opacity="0.6" />
+                  {/* White Spidey Eyes */}
+                  <path d="M32,70 C36,60 46,65 48,78 C40,80 32,75 32,70 Z" fill="#FFFFFF" stroke="#101828" strokeWidth="2.5" />
+                  <path d="M68,70 C64,60 54,65 52,78 C60,80 68,75 68,70 Z" fill="#FFFFFF" stroke="#101828" strokeWidth="2.5" />
+                  {/* Arms holding web string */}
+                  <path d="M35,35 L20,10 L30,5 M65,35 L80,10 L70,5" stroke="#E53935" strokeWidth="7" strokeLinecap="round" fill="none" />
+                  <path d="M35,35 L20,10 M65,35 L80,10" stroke="#1A237E" strokeWidth="3" strokeLinecap="round" fill="none" />
+                </svg>
+                
+                <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 bg-[#FF1744] text-white text-[9.5px] font-mono font-black px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-lg border border-white/40 opacity-90 group-hover:opacity-100 transition-opacity animate-pulse">
+                  THWIP! 🕸️
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. CRAWLING SPIDERS AROUND THE PAGE */}
+          {/* Crawler Spider 1: Top / Left Sidebar path */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerWebShotAt(e.clientX, e.clientY);
+            }}
+            className="fixed z-30 pointer-events-auto cursor-pointer animate-spider-crawl-1 hover:scale-125 transition-transform"
+            title="Click Spider to shoot web!"
+          >
+            <svg width="34" height="34" viewBox="0 0 100 100" className="drop-shadow-[0_0_10px_rgba(255,23,68,0.95)]">
+              <circle cx="50" cy="50" r="16" fill="#101828" stroke="#FF1744" strokeWidth="3" />
+              <circle cx="50" cy="32" r="10" fill="#E53935" stroke="#FF1744" strokeWidth="2" />
+              <circle cx="46" cy="28" r="2.5" fill="#FFFFFF" />
+              <circle cx="54" cy="28" r="2.5" fill="#FFFFFF" />
+              <path d="M36,45 Q15,30 10,40 M34,50 Q10,50 8,60 M36,55 Q12,70 14,80 M38,60 Q20,85 28,92" stroke="#E53935" strokeWidth="4" strokeLinecap="round" fill="none" />
+              <path d="M64,45 Q85,30 90,40 M66,50 Q90,50 92,60 M64,55 Q88,70 86,80 M62,60 Q80,85 72,92" stroke="#E53935" strokeWidth="4" strokeLinecap="round" fill="none" />
+            </svg>
+          </div>
+
+          {/* Crawler Spider 2: Bottom / Right path */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerWebShotAt(e.clientX, e.clientY);
+            }}
+            className="fixed z-30 pointer-events-auto cursor-pointer animate-spider-crawl-2 hover:scale-125 transition-transform"
+            title="Click Spider to shoot web!"
+          >
+            <svg width="40" height="40" viewBox="0 0 100 100" className="drop-shadow-[0_0_12px_rgba(26,35,126,0.95)]">
+              <circle cx="50" cy="50" r="18" fill="#E53935" stroke="#1A237E" strokeWidth="3" />
+              <circle cx="50" cy="30" r="12" fill="#1A237E" stroke="#FF1744" strokeWidth="2" />
+              <circle cx="45" cy="26" r="3" fill="#00F0FF" />
+              <circle cx="55" cy="26" r="3" fill="#00F0FF" />
+              <path d="M34,45 Q12,25 8,35 M32,52 Q8,50 6,62 M34,58 Q10,75 12,85 M36,62 Q18,90 26,96" stroke="#1A237E" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+              <path d="M66,45 Q88,25 92,35 M68,52 Q92,50 94,62 M66,58 Q90,75 88,85 M64,62 Q82,90 74,96" stroke="#1A237E" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+            </svg>
+          </div>
+
+          {/* Crawler Spider 3: Diagonal crawler */}
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerWebShotAt(e.clientX, e.clientY);
+            }}
+            className="fixed z-20 pointer-events-auto cursor-pointer animate-spider-crawl-diagonal hover:scale-125 transition-transform"
+            title="Click Spider to shoot web!"
+          >
+            <svg width="30" height="30" viewBox="0 0 100 100" className="drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]">
+              <circle cx="50" cy="50" r="15" fill="#FF1744" stroke="#FFFFFF" strokeWidth="2" />
+              <circle cx="50" cy="34" r="9" fill="#101828" stroke="#FFFFFF" strokeWidth="2" />
+              <circle cx="46" cy="30" r="2" fill="#FFFFFF" />
+              <circle cx="54" cy="30" r="2" fill="#FFFFFF" />
+              <path d="M36,45 Q15,30 10,40 M34,50 Q10,50 8,60 M36,55 Q12,70 14,80 M38,60 Q20,85 28,92" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+              <path d="M64,45 Q85,30 90,40 M66,50 Q90,50 92,60 M64,55 Q88,70 86,80 M62,60 Q80,85 72,92" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+            </svg>
+          </div>
+
+          {/* 3. DYNAMIC WEB SHOT IMPACT BURSTS */}
+          {webImpacts.map(impact => (
+            <div 
+              key={impact.id}
+              style={{ left: impact.x - 160, top: impact.y - 160 }}
+              className="fixed pointer-events-none z-50 animate-web-shot-impact"
+            >
+              <svg width="320" height="320" viewBox="0 0 200 200" className="drop-shadow-[0_0_20px_rgba(255,23,68,0.95)]">
+                {/* Concentric Spider Webs */}
+                <polygon points="100,20 156,43 180,100 156,156 100,180 43,156 20,100 43,43" fill="none" stroke="#FFFFFF" strokeWidth="2.5" opacity="0.95" />
+                <polygon points="100,45 138,61 155,100 138,138 100,155 61,138 45,100 61,61" fill="none" stroke="#FF1744" strokeWidth="2" opacity="0.85" />
+                <polygon points="100,70 121,80 130,100 121,120 100,130 80,120 70,100 80,80" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity="0.75" />
+                {/* Web Radial Spokes */}
+                <line x1="100" y1="10" x2="100" y2="190" stroke="#FFFFFF" strokeWidth="2.5" />
+                <line x1="10" y1="100" x2="190" y2="100" stroke="#FFFFFF" strokeWidth="2.5" />
+                <line x1="36" y1="36" x2="164" y2="164" stroke="#FF1744" strokeWidth="2.5" />
+                <line x1="164" y1="36" x2="36" y2="164" stroke="#FF1744" strokeWidth="2.5" />
+                {/* Core Impact Node */}
+                <circle cx="100" cy="100" r="14" fill="#E53935" stroke="#FFFFFF" strokeWidth="2.5" />
+              </svg>
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-mono font-black text-xs text-white bg-[#101828] px-2.5 py-1 rounded-full border border-[#FF1744] shadow-lg uppercase tracking-wider">
+                THWIP! 🕸️
+              </div>
+            </div>
+          ))}
+
+          {/* 4. FLOATING ACTION WEB SHOOTER BUTTON */}
+          <div className="fixed bottom-6 right-6 z-40">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                // Shoot a barrage of 5 webs across the page
+                const points = [
+                  { x: window.innerWidth * 0.25, y: window.innerHeight * 0.3 },
+                  { x: window.innerWidth * 0.75, y: window.innerHeight * 0.35 },
+                  { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
+                  { x: window.innerWidth * 0.3, y: window.innerHeight * 0.7 },
+                  { x: window.innerWidth * 0.7, y: window.innerHeight * 0.75 }
+                ];
+                points.forEach((pt, idx) => {
+                  setTimeout(() => triggerWebShotAt(pt.x, pt.y), idx * 100);
+                });
+                logSystemMsg("[🕸️] WEB_BARRAGE: 5-way web shot fired!");
+              }}
+              className="bg-gradient-to-r from-[#E53935] via-[#FF1744] to-[#1A237E] text-white border-2 border-[#FF1744] hover:border-white font-mono font-black text-xs px-4 py-3 rounded-2xl shadow-[0_0_20px_rgba(229,57,53,0.8)] hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer select-none"
+            >
+              <span className="text-xl animate-bounce">🕸️</span>
+              <span>THWIP! SHOOT WEBS</span>
+            </button>
+          </div>
+        </>
       )}
 
       {/* CRT Scanline overlay integrated for retro-futurist design overlay */}
