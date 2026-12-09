@@ -9,13 +9,10 @@ function text(v: unknown, max: number): string {
 }
 
 /**
- * Validate a public registration. Phone, Aadhaar and UTR must be digits only:
+ * Validate a public registration. Phone and Aadhaar must be digits only:
  * this both rejects bad data and keeps them safe to use in database filters.
  */
-export function validateRegistration(
-  body: any,
-  opts: { requireUtr: boolean },
-): Validated<RegistrationInput> {
+export function validateRegistration(body: any): Validated<RegistrationInput> {
   const name = text(body?.name, 80);
   const village = text(body?.village, 80);
   const phone = text(body?.phone, 20).replace(/[\s-]/g, "").replace(/^\+?91(?=\d{10}$)/, "");
@@ -24,7 +21,6 @@ export function validateRegistration(
   const role = text(body?.role, 20);
   const age = Number(body?.age);
   const photo = typeof body?.photo === "string" ? body.photo : "";
-  const utr = text(body?.utr, 30).replace(/\s/g, "");
 
   if (name.length < 2) return { ok: false, error: "Enter the player's full name." };
   if (village.length < 2) return { ok: false, error: "Enter the player's village." };
@@ -42,12 +38,9 @@ export function validateRegistration(
     return { ok: false, error: "Photo must be a JPG, PNG or WEBP image." };
   }
   if (photo.length > 2_000_000) return { ok: false, error: "Photo is too large. Please choose a smaller image." };
-  if (opts.requireUtr && (utr.length !== 12 || !DIGITS.test(utr))) {
-    return { ok: false, error: "Enter the 12-digit UPI transaction reference (UTR) from your payment app." };
-  }
 
   return {
     ok: true,
-    value: { name, village, phone, aadhaar, age, jersey_size: jersey, role, photo, utr: opts.requireUtr ? utr : undefined },
+    value: { name, village, phone, aadhaar, age, jersey_size: jersey, role, photo },
   };
 }

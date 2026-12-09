@@ -6,7 +6,7 @@ import type { Server } from "node:http";
 import { createApp } from "../server/app.js";
 import { MemoryStore } from "../server/store.js";
 import { issueToken, verifyToken } from "../server/auth.js";
-import { verifyCheckoutSignature, verifyWebhookSignature, resolvePaymentMode } from "../server/payments.js";
+import { closedReason, verifyCheckoutSignature, verifyWebhookSignature, resolvePaymentMode } from "../server/payments.js";
 import { validateRegistration } from "../server/validation.js";
 import { SETTINGS_2026 } from "../shared/season2026.js";
 
@@ -29,12 +29,15 @@ describe("payment signatures", () => {
     assert.equal(verifyWebhookSignature(body, "nope", "whsec"), false);
   });
 
-  test("payment mode: Razorpay only when keys are set and mode is auto", () => {
+  test("payment mode: Razorpay only, and only when registration is open and keys are set", () => {
     const open = { ...SETTINGS_2026, registration_open: true };
-    assert.equal(resolvePaymentMode(open, {}), "upi");
-    assert.equal(resolvePaymentMode(open, { keyId: "k", keySecret: "s" }), "razorpay");
-    assert.equal(resolvePaymentMode({ ...open, payment_mode: "upi" }, { keyId: "k", keySecret: "s" }), "upi");
-    assert.equal(resolvePaymentMode(SETTINGS_2026, { keyId: "k", keySecret: "s" }), "closed");
+    const keys = { keyId: "k", keySecret: "s" };
+    assert.equal(resolvePaymentMode(open, keys), "razorpay");
+    assert.equal(resolvePaymentMode(open, {}), "closed");
+    assert.equal(closedReason(open, {}), "payments_not_ready");
+    assert.equal(resolvePaymentMode(SETTINGS_2026, keys), "closed");
+    assert.equal(closedReason(SETTINGS_2026, keys), "not_open");
+    assert.equal(closedReason(open, keys), null);
   });
 });
 
@@ -49,26 +52,21 @@ describe("admin tokens", () => {
 });
 
 describe("registration validation", () => {
-  const good = { name: "Ravi Kumar", village: "Managondanahalli", age: 22, phone: "9876543210", aadhaar: "123456789012", jersey_size: "L", role: "Batsman", photo: PHOTO, utr: "123456789012" };
+  const good = { name: "Ravi Kumar", village: "Managondanahalli", age: 22, phone: "9876543210", aadhaar: "123456789012", jersey_size: "L", role: "Batsman", photo: PHOTO };
 
   test("accepts a valid form and normalises +91 phone numbers", () => {
-    const r = validateRegistration({ ...good, phone: "+91 98765 43210" }, { requireUtr: true });
+    const r = validateRegistration({ ...good, phone: "+91 98765 43210" });
     assert.equal(r.ok, true);
     if (r.ok) assert.equal(r.value.phone, "9876543210");
   });
 
   test("rejects anything that could inject into a database filter", () => {
     for (const phone of ["1,aadhaar.neq.0", "98765abcde", "12345"]) {
-      assert.equal(validateRegistration({ ...good, phone }, { requireUtr: true }).ok, false, phone);
+      assert.equal(validateRegistration({ ...good, phone }).ok, false, phone);
     }
-    assert.equal(validateRegistration({ ...good, utr: "12,phone.eq.1" }, { requireUtr: true }).ok, false);
-    assert.equal(validateRegistration({ ...good, aadhaar: "12345678901" }, { requireUtr: true }).ok, false);
+    assert.equal(validateRegistration({ ...good, aadhaar: "12345678901" }).ok, false);
   });
 
-  test("UTR is only required for manual UPI", () => {
-    assert.equal(validateRegistration({ ...good, utr: "" }, { requireUtr: false }).ok, true);
-    assert.equal(validateRegistration({ ...good, utr: "" }, { requireUtr: true }).ok, false);
-  });
 });
 
 describe("API (demo store)", () => {
@@ -122,7 +120,7 @@ describe("API (demo store)", () => {
     assert.equal(r.status, 503); // no webhook secret configured
   });
 
-  test("full season flow: new season, UPI registration, duplicate block, approval, code numbering", async () => {
+  test("full season flow: new season, online registration, duplicate block, payment, code numbering", async () => {
     const token = await login();
 
     // Registration is closed in 2026.
@@ -135,42 +133,69 @@ describe("API (demo store)", () => {
     assert.equal(cfg0.payment.mode, "closed");
     assert.equal((await call("/api/admin/settings?season=2027", { method: "PUT", token, json: { registration_open: true, entry_fee: 150 } })).status, 200);
 
-    const cfg = (await call("/api/config")).body;
-    assert.equal(cfg.payment.mode, "upi");
-    assert.equal(cfg.payment.fee, 150);
-    assert.equal((await call("/api/teams")).body.length, 12);
-    assert.equal((await call("/api/players")).body.length, 0); // 2027 starts empty
-    assert.ok((await call("/api/players?season=2026")).body.length > 50); // 2026 kept as history
+    // Open, but no Razorpay keys yet: still closed, with the reason.
+    const cfgNoKeys = (await call("/api/config")).body;
+    assert.equal(cfgNoKeys.payment.mode, "closed");
+    assert.equal(cfgNoKeys.payment.closedReason, "payments_not_ready");
+    assert.equal(cfgNoKeys.payment.upiId, undefined);
 
-    // A 2026 player can register again in 2027 with the same phone/Aadhaar.
-    const p2026 = (await store.listPlayers(2026))[0];
-    const form = { name: "Ravi Kumar", village: "Devanahalli", age: 24, phone: p2026.phone, aadhaar: p2026.aadhaar, jersey_size: "L", role: "Bowler", photo: PHOTO, utr: "111122223333" };
-    const reg = await call("/api/register", { method: "POST", json: form });
-    assert.equal(reg.status, 200, JSON.stringify(reg.body));
-    assert.equal(reg.body.mode, "upi");
+    process.env.RAZORPAY_KEY_ID = "rzp_test_dummy";
+    process.env.RAZORPAY_KEY_SECRET = "key_secret";
+    const realFetch = globalThis.fetch;
+    let orders = 0;
+    globalThis.fetch = (async (url: any, init?: any) => {
+      if (String(url).startsWith("https://api.razorpay.com/v1/orders")) {
+        const sent = JSON.parse(init.body);
+        assert.equal(init.headers.Authorization, "Basic " + Buffer.from("rzp_test_dummy:key_secret").toString("base64"));
+        return new Response(JSON.stringify({ id: `order_T${++orders}`, amount: sent.amount, currency: "INR" }), { status: 200 });
+      }
+      return realFetch(url, init);
+    }) as typeof fetch;
+    try {
+      const cfg = (await call("/api/config")).body;
+      assert.equal(cfg.payment.mode, "razorpay");
+      assert.equal(cfg.payment.fee, 150);
+      assert.equal((await call("/api/teams")).body.length, 12);
+      assert.equal((await call("/api/players")).body.length, 0); // 2027 starts empty
+      assert.ok((await call("/api/players?season=2026")).body.length > 50); // 2026 kept as history
 
-    // Same person again, or same UTR: blocked.
-    assert.equal((await call("/api/register", { method: "POST", json: { ...form, utr: "999988887777" } })).status, 409);
-    assert.equal((await call("/api/register", { method: "POST", json: { ...form, phone: "9000000001", aadhaar: "999999999999" } })).status, 409);
+      // A 2026 player can register again in 2027 with the same phone/Aadhaar.
+      const p2026 = (await store.listPlayers(2026))[0];
+      const form = { name: "Ravi Kumar", village: "Devanahalli", age: 24, phone: p2026.phone, aadhaar: p2026.aadhaar, jersey_size: "L", role: "Bowler", photo: PHOTO };
+      const reg = await call("/api/register", { method: "POST", json: form });
+      assert.equal(reg.status, 200, JSON.stringify(reg.body));
+      assert.equal(reg.body.mode, "razorpay");
+      assert.equal(reg.body.amount, 15000);
 
-    const status1 = (await call(`/api/registration/${reg.body.reference}`)).body;
-    assert.equal(status1.status, "awaiting_approval");
+      // Retrying an unfinished payment reuses the registration (new order, no duplicate row).
+      const retry = await call("/api/register", { method: "POST", json: form });
+      assert.equal(retry.status, 200);
+      assert.equal((await store.listPlayers(2027)).length, 1);
 
-    // Approve -> first 2027 code is 001.
-    const pending = (await call("/api/admin/players?season=2027", { token })).body.find((p: any) => p.razorpay_order_id === reg.body.reference);
-    const approved = (await call(`/api/admin/players/${pending.id}/approve`, { method: "POST", token })).body;
-    assert.equal(approved.player_code, "001");
-    assert.equal(approved.amount_paid, 150);
+      // Pay the latest order -> first 2027 code is 001.
+      const signature = crypto.createHmac("sha256", "key_secret").update(`${retry.body.orderId}|pay_A`).digest("hex");
+      const paid = await call("/api/payments/verify", { method: "POST", json: { orderId: retry.body.orderId, paymentId: "pay_A", signature } });
+      assert.equal(paid.status, 200, JSON.stringify(paid.body));
+      assert.equal(paid.body.player_code, "001");
 
-    // Cash player added at the ground gets 002.
-    const cash = await call("/api/admin/players", { method: "POST", token, json: { name: "Walk-in Player", village: "Koira", age: 20 } });
-    assert.equal(cash.status, 200, JSON.stringify(cash.body));
-    assert.equal(cash.body.player_code, "002");
-    assert.equal(cash.body.payment_method, "cash");
+      // Once paid, the same person can't register again.
+      assert.equal((await call("/api/register", { method: "POST", json: form })).status, 409);
+      assert.equal((await call("/api/register", { method: "POST", json: { ...form, phone: "9000000001" } })).status, 409);
 
-    const status = (await call("/api/admin/status", { token })).body;
-    assert.equal(status.counts.paid, 2);
-    assert.equal(status.collected, 300);
+      // Cash player added at the ground gets 002.
+      const cash = await call("/api/admin/players", { method: "POST", token, json: { name: "Walk-in Player", village: "Koira", age: 20 } });
+      assert.equal(cash.status, 200, JSON.stringify(cash.body));
+      assert.equal(cash.body.player_code, "002");
+      assert.equal(cash.body.payment_method, "cash");
+
+      const status = (await call("/api/admin/status", { token })).body;
+      assert.equal(status.counts.paid, 2);
+      assert.equal(status.collected, 300);
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.RAZORPAY_KEY_ID;
+      delete process.env.RAZORPAY_KEY_SECRET;
+    }
   });
 
   test("Razorpay flow: order, verified payment, webhook replay is idempotent", async () => {

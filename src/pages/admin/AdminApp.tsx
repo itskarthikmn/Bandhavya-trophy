@@ -107,8 +107,8 @@ function Shell({ section, onSignOut }: { section: string; onSignOut: () => void 
                   className={cx("block whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium", current === s.id ? "bg-white text-navy-900" : "text-navy-100 hover:bg-white/10")}
                 >
                   {s.label}
-                  {s.id === "players" && status && status.counts.awaiting > 0 && (
-                    <span className="ml-1.5 rounded-full bg-gold-500 px-1.5 text-xs font-bold text-navy-950">{status.counts.awaiting}</span>
+                  {s.id === "players" && status && status.counts.paid > 0 && (
+                    <span className="ml-1.5 rounded-full bg-gold-500 px-1.5 text-xs font-bold text-navy-950">{status.counts.paid}</span>
                   )}
                 </a>
               </li>

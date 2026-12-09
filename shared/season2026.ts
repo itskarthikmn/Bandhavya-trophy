@@ -19,9 +19,6 @@ export const SETTINGS_2026: TournamentSettings = {
   "max_players": 120,
   "team_count": 12,
   "squad_size": 10,
-  "payment_mode": "auto",
-  "upi_id": "8088810027@axl",
-  "upi_payee_name": "MCC Juniors",
   "prize_pool": "₹75,000",
   "prizes": [
     {

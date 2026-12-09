@@ -11,8 +11,8 @@ import { useAdmin } from "./context";
 type Filter = "awaiting_approval" | "paid" | "pending_payment" | "rejected" | "all";
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "awaiting_approval", label: "To approve" },
   { id: "paid", label: "Confirmed" },
+  { id: "awaiting_approval", label: "Old UPI to check" },
   { id: "pending_payment", label: "Payment not finished" },
   { id: "rejected", label: "Rejected / failed" },
   { id: "all", label: "All" },
@@ -124,10 +124,6 @@ function PlayerForm({ player, onClose }: { player: Player | null; onClose: () =>
         )}
         {isNew && (
           <>
-            <Select label="Paid by" value={f.payment_method} onChange={set("payment_method")}>
-              <option value="cash">Cash</option>
-              <option value="upi">UPI (checked by you)</option>
-            </Select>
             <Input label="Amount received (₹)" type="number" min={0} value={f.amount_paid} onChange={set("amount_paid")} />
           </>
         )}
@@ -145,8 +141,8 @@ function PlayerForm({ player, onClose }: { player: Player | null; onClose: () =>
 }
 
 export function PlayersAdmin() {
-  const { players, run, season, config, status } = useAdmin();
-  const [filter, setFilter] = useState<Filter>(() => (status && status.counts.awaiting > 0 ? "awaiting_approval" : "paid"));
+  const { players, run, season, config } = useAdmin();
+  const [filter, setFilter] = useState<Filter>("paid");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Player | null | "new">(null);
   const [confirmDelete, setConfirmDelete] = useState<Player | null>(null);
@@ -176,7 +172,7 @@ export function PlayersAdmin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy-900">Registrations — {season}</h1>
-          <p className="text-sm text-muted">Check each UPI payment in your bank/UPI app using the UTR before approving.</p>
+          <p className="text-sm text-muted">Players are confirmed automatically when their Razorpay payment succeeds. “Payment not finished” means they left before paying.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => download(`players-${season}.csv`, toCsv(rows))} disabled={rows.length === 0}>
@@ -188,7 +184,7 @@ export function PlayersAdmin() {
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="no-scrollbar flex gap-1 overflow-x-auto" role="tablist">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => f.id !== "awaiting_approval" || counts[f.id] > 0).map((f) => (
             <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
               className={cx("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium",
                 filter === f.id ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-white text-ink hover:bg-navy-50")}>
@@ -199,13 +195,13 @@ export function PlayersAdmin() {
         <label className="relative block md:w-72">
           <span className="sr-only">Search</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, phone, code or UTR"
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, phone, code or payment ID"
             className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-100" />
         </label>
       </div>
 
       {rows.length === 0 ? (
-        <Card><EmptyState title={query ? "No players match your search." : "Nothing here."}>{filter === "awaiting_approval" && !query ? "No UPI payments are waiting for approval." : null}</EmptyState></Card>
+        <Card><EmptyState title={query ? "No players match your search." : "Nothing here."}>{null}</EmptyState></Card>
       ) : (
         <ul className="space-y-2">
           {rows.map((p) => {
