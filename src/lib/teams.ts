@@ -2,17 +2,42 @@ import type { Owner, PublicPlayer, Team } from "../../shared/types";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Find the team record for a name used in a fixture (handles case/spacing differences). */
-export function findTeam(teams: Team[], name: string): Team | undefined {
+/**
+ * Other spellings used for the same team (2026 fixtures were typed in English while
+ * some teams are saved in Kannada). Each group lists names that mean one team.
+ */
+const ALIASES: string[][] = [
+  ["Konda Boys", "ಕೊಂಡ boys"],
+  ["Vishnudada", "ವಿಷ್ಣುದಾದ"],
+  ["Sri Bheemeshwara Cricketers", "ಶ್ರೀ ಭೀಮೇಶ್ವರ ಕ್ರಿಕೆಟರ್ಸ್"],
+  ["Sri Vinayaka Geleyara Balaga", "ಶ್ರೀ ವಿನಾಯಕ ಗೆಳೆಯರ ಬಳಗ"],
+  ["NDC", "Namma Dosti Cricketers"],
+];
+
+/** Every normalised spelling that means the same team as `name`. */
+export function nameKeys(name: string): string[] {
   const n = norm(name);
-  return teams.find((t) => norm(t.name) === n);
+  const group = ALIASES.find((g) => g.some((a) => norm(a) === n));
+  return group ? group.map(norm) : [n];
+}
+
+/** True when two team names refer to the same team. */
+export function sameTeam(a?: string | null, b?: string | null): boolean {
+  if (!a || !b) return false;
+  const keys = nameKeys(a);
+  return keys.includes(norm(b));
+}
+
+/** Find the team record for a name used in a fixture (handles case, spacing and aliases). */
+export function findTeam(teams: Team[], name: string): Team | undefined {
+  return teams.find((t) => sameTeam(name, t.name));
 }
 
 /** Owner for a team: exact name first, then a looser match (2026 data used mixed spellings). */
 export function ownerForTeam(owners: Owner[], teamName: string): Owner | undefined {
   const n = norm(teamName);
   return (
-    owners.find((o) => norm(o.team_name) === n) ||
+    owners.find((o) => sameTeam(teamName, o.team_name)) ||
     owners.find((o) => {
       const on = norm(o.team_name);
       return on.length > 3 && (on.includes(n) || n.includes(on));

@@ -8,6 +8,7 @@ import { cx } from "./ui";
 /** Trading-card style player tile: photo, player number, role and team colours. */
 export function PlayerCard({ player, team, teamName, slot }: { player?: PublicPlayer; team?: Team; teamName?: string; slot?: number }) {
   const [broken, setBroken] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const { bg, fg } = teamColors(team, teamName || team?.name || "Bandhavya");
 
   if (!player) {
@@ -24,13 +25,15 @@ export function PlayerCard({ player, team, teamName, slot }: { player?: PublicPl
     <article className="group shadow-card relative overflow-hidden rounded-2xl bg-white transition-transform hover:-translate-y-1">
       <div className="relative aspect-[4/5] overflow-hidden" style={{ background: `linear-gradient(160deg, ${bg}, #071226)` }}>
         <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_12px)]" aria-hidden />
-        {photo ? (
-          <img src={photo} alt={player.name} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)}
-            className="relative size-full object-cover object-top transition-transform duration-300 group-hover:scale-105" />
-        ) : (
-          <span className="font-display relative flex size-full items-center justify-center text-5xl font-black opacity-90" style={{ color: fg }}>
-            {initials(player.name, 2)}
-          </span>
+        {/* Initials show straight away; the photo fades in over them once it has loaded. */}
+        <span className={cx("font-display absolute inset-0 flex items-center justify-center pb-10 text-5xl font-black transition-opacity", photo && loaded ? "opacity-0" : "opacity-90")} style={{ color: fg }} aria-hidden>
+          {initials(player.name, 2)}
+        </span>
+        {photo && !loaded && <span className="absolute inset-0 animate-pulse bg-white/5" aria-hidden />}
+        {photo && (
+          <img src={photo} alt={player.name} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+            onLoad={() => setLoaded(true)} onError={() => setBroken(true)}
+            className={cx("relative size-full object-cover object-top transition duration-500 group-hover:scale-105", loaded ? "opacity-100" : "opacity-0")} />
         )}
         <span className="bg-gold-gradient font-display absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-sm font-black text-navy-950 shadow">
           #{player.player_code}
