@@ -238,7 +238,8 @@ export function createApp(store: Store = createStore()) {
   app.get("/api/owners", route(async (req, res) => {
     const { year } = await seasonFor(req);
     const owners = await cache.get(`owners:${year}`, () => store.listOwners(year));
-    res.json(owners);
+    // Contact details are for organisers only.
+    res.json(owners.map((o) => ({ ...o, contact_info: "" })));
   }));
 
   app.get("/api/teams", route(async (req, res) => {
@@ -395,6 +396,11 @@ export function createApp(store: Store = createStore()) {
       collected: paid.reduce((sum, p) => sum + (p.amount_paid ?? 0), 0),
     };
     res.json(body);
+  }));
+
+  admin.get("/owners", route(async (req, res) => {
+    const { year } = await seasonFor(req);
+    res.json(await store.listOwners(year));
   }));
 
   admin.get("/players", route(async (req, res) => {

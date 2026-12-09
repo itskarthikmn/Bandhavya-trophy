@@ -69,6 +69,7 @@ export const adminApi = {
   approve: (id: number) => request<Player>(`/api/admin/players/${id}/approve`, { method: "POST", admin: true }),
   reject: (id: number) => request<Player>(`/api/admin/players/${id}/reject`, { method: "POST", admin: true }),
   deletePlayer: (id: number) => request(`/api/admin/players/${id}`, { method: "DELETE", admin: true }),
+  owners: (season: number) => request<Owner[]>(`/api/admin/owners${q(season)}`, { admin: true }),
   addOwner: (season: number, body: unknown) => request<Owner>(`/api/admin/owners${q(season)}`, { method: "POST", body, admin: true }),
   updateOwner: (season: number, id: number, body: unknown) => request<Owner>(`/api/admin/owners/${id}${q(season)}`, { method: "PUT", body, admin: true }),
   deleteOwner: (id: number) => request(`/api/admin/owners/${id}`, { method: "DELETE", admin: true }),

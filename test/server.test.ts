@@ -108,6 +108,17 @@ describe("API (demo store)", () => {
     }
   });
 
+  test("public owners never include contact details; admins still see them", async () => {
+    await store.updateOwner((await store.listOwners(2026))[0].id, { contact_info: "9999999999" });
+    const pub = (await call("/api/owners?season=2026")).body;
+    assert.ok(pub.length > 0);
+    assert.ok(pub.every((o: any) => !o.contact_info));
+    assert.equal((await call("/api/admin/owners?season=2026")).status, 401);
+    const token = await login();
+    const adm = (await call("/api/admin/owners?season=2026", { token })).body;
+    assert.ok(adm.some((o: any) => o.contact_info === "9999999999"));
+  });
+
   test("admin endpoints reject missing, wrong and forged credentials", async () => {
     assert.equal((await call("/api/admin/players")).status, 401);
     assert.equal((await call("/api/admin/players", { token: "9999999999999.deadbeef" })).status, 401);
