@@ -46,8 +46,7 @@ Redeploy after changing variables. Then open `/#/admin`: the **Overview → Syst
 
 Run the SQL files in **Supabase → SQL Editor**, in order.
 
-- **The existing 2026 project:** run `supabase/migrations/001_fix_schema.sql`, then `002_seasons.sql`. Your 2026 data is kept and becomes the 2026 season.
-- **A new, empty project:** run `000_base_schema.sql`, then `001`, then `002`.
+Run `000_base_schema.sql`, then `001_fix_schema.sql`, then `002_seasons.sql`. This is the same for the existing 2026 project and for a new one: `000` only creates tables that are missing, and your 2026 players and owners are kept and become the 2026 season.
 
 Each file is safe to run again. Photos go to a public storage bucket called `player-photos`, which the server creates if it is missing.
 

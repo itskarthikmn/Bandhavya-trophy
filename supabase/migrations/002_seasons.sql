@@ -127,6 +127,9 @@ VALUES
   (2026, 'MNS Kings', '[47,96,61,34,59,27,35,37,60,82]'::jsonb, TRUE)
 ON CONFLICT (season, name) DO NOTHING;
 
+-- 5b. Two 2026 players have the role spelled "All-Rounder"; use the standard name.
+UPDATE players SET role = 'Allrounder' WHERE role = 'All-Rounder';
+
 -- 6. Lock the tables. The website's server uses the service key (which
 --    bypasses RLS); with RLS on and no policies, nobody can read Aadhaar or
 --    phone numbers directly through Supabase's public API.

@@ -1,5 +1,6 @@
 -- 000: Base tables (the original 2026 schema). For a NEW Supabase project run
--- 000, 001 and 002 in order in the SQL Editor. Existing projects: start at 001.
+-- 000, 001 and 002 in order in the SQL Editor. The 2026 project also starts at
+-- 000: it only creates the tables that are missing and leaves existing data alone.
 
 -- 1. PLAYERS TABLE
 CREATE TABLE IF NOT EXISTS players (
