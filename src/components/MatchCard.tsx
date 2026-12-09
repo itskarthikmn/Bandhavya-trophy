@@ -22,7 +22,7 @@ function Side({ name, score, overs, won, lost, teams, owners }: { name: string; 
       <div className="flex min-w-0 items-center gap-3">
         <TeamLogo name={name} team={findTeam(teams, name)} owner={ownerForTeam(owners, name)} size={34} />
         <span className={cx("truncate text-sm sm:text-base", won ? "font-bold text-ink" : lost ? "text-muted" : "font-medium text-ink")}>{name}</span>
-        {won && <Trophy className="size-4 shrink-0 text-gold-600" aria-label="Winner" />}
+        {won && <Trophy className="size-4 shrink-0 text-gold-500" aria-label="Winner" />}
       </div>
       <div className="shrink-0 text-right tabular-nums">
         <span className={cx("font-display text-lg font-extrabold", won ? "text-success" : "text-ink")}>{score || "—"}</span>
@@ -37,13 +37,13 @@ export function MatchCard({ match, teams, owners }: { match: Match; teams: Team[
   const w2 = sameTeam(match.winner, match.team2);
   const big = /final/i.test(match.stage) || /final/i.test(match.stageNameEn);
   return (
-    <Card className={cx("overflow-hidden", match.highlight && "ring-2 ring-gold-500", match.status === "Live" && "ring-2 ring-danger/60")}>
-      <div className={cx("flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-white", big ? "bg-gold-gradient text-navy-950" : "bg-navy-900")}>
+    <Card className={cx("overflow-hidden", match.highlight && "ring-2 ring-gold-400", match.status === "Live" && "ring-2 ring-danger/60")}>
+      <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-xs text-ink", big ? "bg-sun-100" : "bg-soft")}>
         <div className="flex min-w-0 items-center gap-2">
           <span className="font-display font-extrabold uppercase tracking-wider">Match {match.matchNumber}</span>
           <span className="opacity-50">|</span>
           <span className="truncate font-semibold uppercase tracking-wide opacity-90">{match.stageNameEn}</span>
-          {match.stageNameKn && <span className={cx("font-kn hidden truncate sm:inline", big ? "text-navy-900" : "text-gold-400")}>{match.stageNameKn}</span>}
+          {match.stageNameKn && <span className={cx("font-kn hidden truncate sm:inline", big ? "text-ink" : "text-brand-600")}>{match.stageNameKn}</span>}
         </div>
         {statusBadge(match)}
       </div>

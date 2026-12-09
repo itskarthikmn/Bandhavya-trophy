@@ -51,7 +51,7 @@ export function StatusPage({ reference }: { reference?: string }) {
             <p className="font-semibold text-ink">{result.name || "Registration"}</p>
             <Badge tone={label.tone}>{label.text}</Badge>
           </div>
-          {result.player_code && <p className="mt-3 text-sm text-muted">Player number <span className="text-xl font-bold text-gold-700">#{result.player_code}</span></p>}
+          {result.player_code && <p className="mt-3 text-sm text-muted">Player number <span className="text-xl font-bold text-brand-600">#{result.player_code}</span></p>}
           <p className="mt-2 text-sm text-muted">{label.help}</p>
         </Card>
       )}

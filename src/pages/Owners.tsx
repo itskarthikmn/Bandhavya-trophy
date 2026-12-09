@@ -23,8 +23,8 @@ export function OwnersPage() {
                     <TeamLogo name={o.team_name} team={findTeam(teams, o.team_name)} owner={o} size={34} />
                   </span>
                 </div>
-                <p className="font-display mt-4 text-lg font-extrabold text-navy-900">{o.name}</p>
-                <p className="text-xs font-bold uppercase tracking-wider text-gold-700">Owner · {o.team_name}</p>
+                <p className="font-display mt-4 text-lg font-extrabold text-ink">{o.name}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Owner · {o.team_name}</p>
                 {o.bio && <p className="mt-3 text-sm italic text-muted">“{o.bio}”</p>}
               </div>
             </Card>

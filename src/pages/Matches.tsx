@@ -45,7 +45,7 @@ export function MatchesPage() {
                   role="tab"
                   aria-selected={d === day}
                   onClick={() => setPicked(d)}
-                  className={cx("rounded-md px-4 py-1.5 text-sm font-semibold transition-colors", d === day ? "bg-navy-900 text-white" : "text-muted hover:text-ink")}
+                  className={cx("rounded-md px-4 py-1.5 text-sm font-semibold transition-colors", d === day ? "bg-ink text-white" : "text-muted hover:text-ink")}
                 >
                   {dayLabel(d)}
                   <span className="ml-1.5 text-xs font-normal opacity-75">{matches.find((m) => m.day === d)?.date}</span>
@@ -57,9 +57,9 @@ export function MatchesPage() {
           <div className="space-y-8">
             {groups.map((g, i) => (
               <section key={`${g.stage}-${i}`}>
-                <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold text-navy-900">
+                <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold text-ink">
                   {g.stage}
-                  {g.kn && <span className="font-kn text-sm font-medium text-gold-700">{g.kn}</span>}
+                  {g.kn && <span className="font-kn text-sm font-medium text-brand-600">{g.kn}</span>}
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   {g.items.map((m) => <MatchCard key={m.matchNumber} match={m} teams={teams} owners={owners} />)}

@@ -51,7 +51,7 @@ export function PlayersPage() {
               key={r}
               onClick={() => setRole(r)}
               aria-pressed={role === r}
-              className={cx("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium", role === r ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-white text-muted hover:text-ink")}
+              className={cx("whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium", role === r ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:text-ink")}
             >
               {r}
             </button>

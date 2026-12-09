@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Bandhavya Trophy — official look: deep navy, trophy gold, clean white surfaces. */
+/* Bandhavya Trophy — bright & clean: white pages, ink text, Karnataka red accent, trophy gold for awards. */
 @theme {
   --font-sans: "Inter", "Noto Sans Kannada", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-kn: "Noto Sans Kannada", "Inter", system-ui, sans-serif;
@@ -20,11 +20,21 @@
   --color-gold-100: #f7edd5;
   --color-gold-50: #fcf8ee;
 
-  --color-ink: #101828;
+  --color-brand-800: #8a0c20;
+  --color-brand-700: #a80d26;
+  --color-brand-600: #d0112b;
+  --color-brand-500: #e5283f;
+  --color-brand-100: #fde0e4;
+  --color-brand-50: #fff1f3;
+  --color-sun-400: #ffc928;
+  --color-sun-100: #fff4cc;
+
+  --color-ink: #0f172a;
   --color-muted: #475467;
   --color-subtle: #667085;
   --color-line: #e4e7ec;
-  --color-canvas: #f2f4f8;
+  --color-canvas: #ffffff;
+  --color-soft: #f5f6f8;
 
   --color-success: #157f3c;
   --color-success-bg: #e8f5ec;
@@ -60,14 +70,11 @@ body {
   margin-right: calc(50% - 50vw);
 }
 
-/* Stadium-night banner: navy gradient, floodlight glow, fine diagonal lines. */
-.bg-stadium {
-  background-color: var(--color-navy-950);
-  background-image:
-    radial-gradient(ellipse 60% 80% at 85% -10%, rgba(220, 179, 84, 0.28), transparent 60%),
-    radial-gradient(ellipse 50% 70% at 0% 110%, rgba(31, 58, 99, 0.9), transparent 70%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 14px),
-    linear-gradient(160deg, #0b1f3a 0%, #071226 70%);
+/* Light page band used for page headers and the home hero. */
+.bg-hero {
+  background-color: #ffffff;
+  background-image: radial-gradient(ellipse 55% 90% at 100% 0%, rgba(208, 17, 43, 0.07), transparent 65%),
+    radial-gradient(ellipse 40% 70% at 0% 100%, rgba(255, 201, 40, 0.12), transparent 70%);
 }
 
 .text-gold-gradient {
@@ -82,15 +89,15 @@ body {
 }
 
 .crest-glow {
-  box-shadow: 0 0 0 3px rgba(220, 179, 84, 0.9), 0 0 40px 6px rgba(220, 179, 84, 0.35);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px rgba(208, 17, 43, 0.85), 0 10px 24px -8px rgba(15, 23, 42, 0.35);
 }
 
 .shadow-card {
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px -12px rgba(11, 31, 58, 0.18);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -10px rgba(15, 23, 42, 0.16);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-500);
+  outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
 }
 
