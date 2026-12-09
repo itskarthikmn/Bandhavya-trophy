@@ -4,6 +4,7 @@
 @theme {
   --font-sans: "Inter", "Noto Sans Kannada", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-kn: "Noto Sans Kannada", "Inter", system-ui, sans-serif;
+  --font-display: "Poppins", "Noto Sans Kannada", "Inter", system-ui, sans-serif;
 
   --color-navy-950: #071226;
   --color-navy-900: #0b1f3a;
@@ -23,7 +24,7 @@
   --color-muted: #475467;
   --color-subtle: #667085;
   --color-line: #e4e7ec;
-  --color-canvas: #f5f7fa;
+  --color-canvas: #f2f4f8;
 
   --color-success: #157f3c;
   --color-success-bg: #e8f5ec;
@@ -47,6 +48,45 @@ body {
 
 .font-kn {
   font-family: var(--font-kn);
+}
+
+#root {
+  overflow-x: clip;
+}
+
+/* Full-width band inside the centred page column. */
+.bleed {
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+
+/* Stadium-night banner: navy gradient, floodlight glow, fine diagonal lines. */
+.bg-stadium {
+  background-color: var(--color-navy-950);
+  background-image:
+    radial-gradient(ellipse 60% 80% at 85% -10%, rgba(220, 179, 84, 0.28), transparent 60%),
+    radial-gradient(ellipse 50% 70% at 0% 110%, rgba(31, 58, 99, 0.9), transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 14px),
+    linear-gradient(160deg, #0b1f3a 0%, #071226 70%);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(180deg, #f6d47a 0%, #dcb354 45%, #a87a1f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #f1cf6f 0%, #dcb354 40%, #b8862a 100%);
+}
+
+.crest-glow {
+  box-shadow: 0 0 0 3px rgba(220, 179, 84, 0.9), 0 0 40px 6px rgba(220, 179, 84, 0.35);
+}
+
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px -12px rgba(11, 31, 58, 0.18);
 }
 
 :focus-visible {

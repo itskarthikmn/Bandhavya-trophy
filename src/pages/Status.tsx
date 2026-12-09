@@ -37,7 +37,7 @@ export function StatusPage({ reference }: { reference?: string }) {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title="Check registration" kn="ನೋಂದಣಿ ಸ್ಥಿತಿ" description="Enter the reference number you received after registering." />
+      <PageHeader width="max-w-xl" title="Check registration" kn="ನೋಂದಣಿ ಸ್ಥಿತಿ" description="Enter the reference number you received after registering." />
       <Card className="p-5">
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1"><Input label="Reference number" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. BT2027-1A2B3C4D or order_..." /></div>

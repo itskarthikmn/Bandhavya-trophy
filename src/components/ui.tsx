@@ -47,29 +47,36 @@ export function LinkButton({
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]", className)}>{children}</div>;
+  return <div className={cx("shadow-card rounded-xl border border-line/80 bg-white", className)}>{children}</div>;
 }
 
-export function PageHeader({ title, kn, description, actions }: { title: string; kn?: string; description?: ReactNode; actions?: ReactNode }) {
+/** Full-width banner at the top of each inner page. */
+export function PageHeader({ title, kn, description, actions, eyebrow, width = "max-w-6xl" }: { title: string; kn?: string; description?: ReactNode; actions?: ReactNode; eyebrow?: string; width?: string }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">{title}</h1>
-        {kn && <p className="font-kn mt-0.5 text-sm font-medium text-gold-700">{kn}</p>}
-        {description && <p className="mt-2 max-w-2xl text-sm text-muted">{description}</p>}
+    <div className="bleed bg-stadium -mt-8 mb-8 border-b-4 border-gold-500 text-white">
+      <div className={cx("mx-auto flex flex-col gap-4 px-4 py-9", width, "sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:py-12")}>
+        <div>
+          {eyebrow !== "" && <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">{eyebrow || "Official tournament website"}</p>}
+          <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+          {kn && <p className="font-kn mt-1 text-base font-semibold text-gold-400">{kn}</p>}
+          {description && <p className="mt-3 max-w-2xl text-sm text-navy-100/90 sm:text-base">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function SectionTitle({ children, action, kn, light }: { children: ReactNode; action?: ReactNode; kn?: string; light?: boolean }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold text-navy-900">
-        <span className="h-5 w-1 rounded-full bg-gold-500" aria-hidden />
-        {children}
-      </h2>
+    <div className="mb-5 flex items-end justify-between gap-3">
+      <div>
+        {kn && <p className={cx("font-kn text-sm font-semibold", light ? "text-gold-400" : "text-gold-700")}>{kn}</p>}
+        <h2 className={cx("font-display flex items-center gap-3 text-2xl font-extrabold tracking-tight", light ? "text-white" : "text-navy-900")}>
+          <span className="h-7 w-1.5 rounded-full bg-gold-500" aria-hidden />
+          {children}
+        </h2>
+      </div>
       {action}
     </div>
   );
@@ -199,12 +206,18 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   );
 }
 
-export function Stat({ label, value, kn }: { label: string; value: ReactNode; kn?: string }) {
+export function Stat({ label, value, kn, icon }: { label: string; value: ReactNode; kn?: string; icon?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-white px-4 py-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-subtle">{label}</p>
-      {kn && <p className="font-kn text-[11px] text-subtle">{kn}</p>}
-      <p className="mt-1 text-2xl font-bold text-navy-900">{value}</p>
+    <div className="shadow-card relative overflow-hidden rounded-xl border border-line/80 bg-white px-4 py-4">
+      <span className="bg-gold-gradient absolute inset-x-0 top-0 h-1" aria-hidden />
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-subtle">{label}</p>
+          {kn && <p className="font-kn text-[11px] text-subtle">{kn}</p>}
+        </div>
+        {icon && <span className="rounded-lg bg-navy-900 p-1.5 text-gold-400 [&>svg]:size-4" aria-hidden>{icon}</span>}
+      </div>
+      <p className="font-display mt-2 text-2xl font-extrabold text-navy-900 sm:text-3xl">{value}</p>
     </div>
   );
 }
