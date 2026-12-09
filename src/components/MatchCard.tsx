@@ -1,11 +1,11 @@
 import { Clock, Trophy } from "lucide-react";
 import type { Match, Owner, Team } from "../../shared/types";
 import { dayLabel } from "../lib/format";
-import { findTeam, ownerForTeam } from "../lib/teams";
+import { findTeam, ownerForTeam, sameTeam } from "../lib/teams";
 import { TeamLogo } from "./Media";
 import { Badge, Card, cx } from "./ui";
 
-const sameTeam = (a?: string | null, b?: string | null) => Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+
 
 export function statusBadge(m: Match) {
   switch (m.status) {

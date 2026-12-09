@@ -3,12 +3,13 @@ import { ArrowLeft, Download } from "lucide-react";
 import { Avatar, TeamLogo } from "../components/Media";
 import { Alert, Badge, Card, EmptyState, SectionTitle } from "../components/ui";
 import { PlayerCard } from "../components/PlayerCard";
+import { MatchCard } from "../components/MatchCard";
 import { useSiteData } from "../lib/data";
 import { href } from "../lib/router";
-import { findTeam, ownerForTeam, playerForSlot, teamColors } from "../lib/teams";
+import { findTeam, ownerForTeam, playerForSlot, sameTeam, teamColors } from "../lib/teams";
 
 export function TeamDetailPage({ name }: { name: string }) {
-  const { teams, owners, players, config } = useSiteData();
+  const { teams, owners, players, matches, config } = useSiteData();
   const team = findTeam(teams, name);
   const posterRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -47,6 +48,12 @@ export function TeamDetailPage({ name }: { name: string }) {
   }
 
   const filled = slots.filter((x) => x.player).length;
+  const games = matches.filter((m) => sameTeam(team.name, m.team1) || sameTeam(team.name, m.team2));
+  const done = games.filter((m) => m.status === "Completed");
+  const won = done.filter((m) => sameTeam(team.name, m.winner)).length;
+  const lost = done.filter((m) => m.winner && !sameTeam(team.name, m.winner)).length;
+  const finish = (["champion", "runner_up", "third"] as const).find((k) => sameTeam(team.name, config.settings.winners[k]));
+  const finishLabel = finish === "champion" ? "Champions" : finish === "runner_up" ? "Runners-up" : finish === "third" ? "Third place" : null;
   const { fg } = teamColors(team, team.name);
 
   return (
@@ -64,6 +71,14 @@ export function TeamDetailPage({ name }: { name: string }) {
                 <p className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: fg }}>{config.settings.name_en} {config.season}</p>
                 <h1 className="font-display mt-1 text-3xl font-black uppercase leading-tight tracking-wide sm:text-5xl">{team.name}</h1>
                 <p className="mt-2 text-sm text-white/80">{owner ? <>Owner <span className="font-semibold text-white">{owner.name}</span> · </> : null}{filled} of {slots.length} players</p>
+                {(done.length > 0 || finishLabel) && (
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider">
+                    {finishLabel && <span className="bg-gold-gradient rounded-md px-2.5 py-1 text-navy-950">{finishLabel}</span>}
+                    {done.length > 0 && <span className="rounded-md bg-white/15 px-2.5 py-1">Played {done.length}</span>}
+                    {done.length > 0 && <span className="rounded-md bg-emerald-500/25 px-2.5 py-1 text-emerald-100">Won {won}</span>}
+                    {done.length > 0 && <span className="rounded-md bg-red-500/25 px-2.5 py-1 text-red-100">Lost {lost}</span>}
+                  </div>
+                )}
               </div>
             </div>
             <button onClick={downloadPoster} disabled={busy}
@@ -101,6 +116,15 @@ export function TeamDetailPage({ name }: { name: string }) {
           </div>
         </div>
       </div>
+
+      {games.length > 0 && (
+        <section>
+          <SectionTitle kn="ಪಂದ್ಯಗಳು">Matches</SectionTitle>
+          <div className="grid gap-4 md:grid-cols-2">
+            {games.map((m) => <MatchCard key={m.matchNumber} match={m} teams={teams} owners={owners} />)}
+          </div>
+        </section>
+      )}
 
       {/* Off-screen poster used for the downloadable image. */}
       <div className="pointer-events-none fixed -left-[10000px] top-0" aria-hidden>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BarChart3, CalendarDays, Info, MapPin, Medal, PlayCircle, Shield, Swords, Trophy, Users, Wallet } from "lucide-react";
-import type { Match, Owner, PublicConfig, Team } from "../../shared/types";
+import type { Match, Owner, PublicConfig, PublicPlayer, Team } from "../../shared/types";
 import { Crest } from "../components/Layout";
 import { MatchCard } from "../components/MatchCard";
 import { TeamLogo } from "../components/Media";
+import { PlayerCard } from "../components/PlayerCard";
 import { Alert, SectionTitle, Stat, cx } from "../components/ui";
 import { useSiteData } from "../lib/data";
 import { formatDateRange, rupees } from "../lib/format";
@@ -119,6 +120,12 @@ export function HomePage() {
     { place: "Third place", kn: "ತೃತೀಯ", team: s.winners.third, prize: s.prizes[2]?.amount, rank: 3 },
   ].filter((p) => p.team);
 
+  const championTeam = s.winners.champion ? findTeam(teams, s.winners.champion) : undefined;
+  const championSquad = championTeam ? championTeam.roster.map((e) => playerForSlot(e, players)).filter((p): p is PublicPlayer => Boolean(p)) : [];
+  // Players with photos first, newest registrations last; skip the champions shown above.
+  const shown = new Set(championSquad.slice(0, 5).map((p) => p.id));
+  const featured = players.filter((p) => p.photo_url && !shown.has(p.id)).slice(0, 6);
+
   const chip = "inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-sm text-navy-100";
 
   return (
@@ -209,6 +216,35 @@ export function HomePage() {
                   </div>
                 </div>
               );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Champions squad */}
+      {championTeam && championSquad.length > 0 && (
+        <section>
+          <SectionTitle kn="ವಿಜೇತ ತಂಡ" action={<a href={href(`teams/${encodeURIComponent(championTeam.name)}`, seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">Full squad <ArrowRight className="size-4" /></a>}>
+            {isCurrent ? "Champions squad" : `${config.season} champions squad`} · {championTeam.name}
+          </SectionTitle>
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+            {championSquad.slice(0, 5).map((p) => (
+              <div key={p.id} className="w-40 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={championTeam} /></div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Players */}
+      {players.length > 0 && (
+        <section>
+          <SectionTitle kn="ಆಟಗಾರರು" action={<a href={href("players", seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">All {players.length} players <ArrowRight className="size-4" /></a>}>
+            {regOpen ? "Registered players" : "The players"}
+          </SectionTitle>
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+            {featured.map((p) => {
+              const t = teams.find((x) => x.roster.some((e) => playerForSlot(e, [p])));
+              return <div key={p.id} className="w-36 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={t} /></div>;
             })}
           </div>
         </section>
