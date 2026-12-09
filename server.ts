@@ -128,15 +128,36 @@ function getRazorpay() {
   });
 }
 
-// Simple Admin Authentication Middleware
+// Admin authentication. The password lives only in the ADMIN_PASS environment
+// variable on the server; it is never shipped to the browser.
+function isValidAdminPassword(provided: unknown): boolean {
+  const configured = process.env.ADMIN_PASS;
+  if (!configured || typeof provided !== "string" || provided.length === 0) return false;
+  const a = crypto.createHash("sha256").update(provided).digest();
+  const b = crypto.createHash("sha256").update(configured).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isAdminRequest(req: express.Request): boolean {
+  return isValidAdminPassword(req.headers["x-admin-password"]);
+}
+
 function checkAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const providedPassword = req.headers["x-admin-password"] || req.headers["authorization"];
-  const configuredPassword = process.env.ADMIN_PASS || "mcc@2468";
-  
-  if (!providedPassword || providedPassword !== configuredPassword) {
-    return res.status(401).json({ error: "UNAUTHORIZED: Web portal administrative signature invalid." });
+  if (!process.env.ADMIN_PASS) {
+    return res.status(503).json({ error: "Admin access is disabled: ADMIN_PASS is not configured on the server." });
+  }
+  if (!isAdminRequest(req)) {
+    return res.status(401).json({ error: "Incorrect admin password." });
   }
   next();
+}
+
+const DIGITS_ONLY = /^\d+$/;
+
+// Public player view: never expose Aadhaar, phone or payment references.
+function toPublicPlayer(p: any) {
+  const { aadhaar, phone, razorpay_order_id, razorpay_payment_id, ...rest } = p;
+  return rest;
 }
 
 // Generate the next sequential player code
@@ -184,8 +205,19 @@ app.get("/api/health", async (req, res) => {
   });
 });
 
+// POST /api/admin/login - verify the admin password on the server
+app.post("/api/admin/login", (req, res) => {
+  if (!process.env.ADMIN_PASS) {
+    return res.status(503).json({ error: "Admin access is disabled: ADMIN_PASS is not configured on the server." });
+  }
+  if (!isValidAdminPassword(req.body?.password)) {
+    return res.status(401).json({ error: "Incorrect admin password." });
+  }
+  return res.json({ success: true });
+});
+
 // Database Diagnostics & Telemetry Core
-app.get("/api/db-diagnostics", async (req, res) => {
+app.get("/api/db-diagnostics", checkAdminAuth, async (req, res) => {
   try {
     if (!db) {
       return res.json({
@@ -225,7 +257,6 @@ app.get("/api/db-diagnostics", async (req, res) => {
     return res.status(500).json({
       connected: false,
       error: err.message,
-      stack: err.stack
     });
   }
 });
@@ -233,20 +264,12 @@ app.get("/api/db-diagnostics", async (req, res) => {
 // GET /api/players - Retrieve all registered athletes
 app.get("/api/players", async (req, res) => {
   try {
-    let { data, error } = await db.from("players").select("*").order("created_at", { ascending: true });
+    const { data, error } = await db.from("players").select("*").order("created_at", { ascending: true });
     if (error) throw error;
 
-    // Handle lazy cold-start synchronization where database table is empty after creation
-    if (!data || data.length === 0) {
-      console.log("Empty players table encountered during GET. Triggering dynamic auto-seeding...");
-      await seedDatabaseIfEmpty();
-      const refetch = await db.from("players").select("*").order("created_at", { ascending: true });
-      if (!refetch.error && refetch.data) {
-        data = refetch.data;
-      }
-    }
-
-    return res.json(data || []);
+    // Only the admin gets phone / Aadhaar / payment references.
+    const rows = data || [];
+    return res.json(isAdminRequest(req) ? rows : rows.map(toPublicPlayer));
   } catch (err: any) {
     console.error("❌ ERROR FETCHING PLAYERS:", err);
     return res.status(500).json({ error: "Failed to fetch players from database." });
@@ -256,19 +279,8 @@ app.get("/api/players", async (req, res) => {
 // GET /api/owners - Retrieve franchise team directory
 app.get("/api/owners", async (req, res) => {
   try {
-    let { data, error } = await db.from("owners").select("*").order("created_at", { ascending: true });
+    const { data, error } = await db.from("owners").select("*").order("created_at", { ascending: true });
     if (error) throw error;
-
-    // Handle lazy cold-start synchronization where database table is empty after creation
-    if (!data || data.length === 0) {
-      console.log("Empty owners table encountered during GET. Triggering dynamic auto-seeding...");
-      await seedDatabaseIfEmpty();
-      const refetch = await db.from("owners").select("*").order("created_at", { ascending: true });
-      if (!refetch.error && refetch.data) {
-        data = refetch.data;
-      }
-    }
-
     return res.json(data || []);
   } catch (err: any) {
     console.error("❌ ERROR FETCHING OWNERS:", err);
@@ -277,7 +289,7 @@ app.get("/api/owners", async (req, res) => {
 });
 
 // POST /api/force-seed - Manual trigger from developer diagnostics panel to bypass idle handshakes
-app.post("/api/force-seed", async (req, res) => {
+app.post("/api/force-seed", checkAdminAuth, async (req, res) => {
   try {
     console.log("⚡ FORCE AUTO-SEED TRIGGERED FROM DEVELOPMENT TELEMETRY...");
     if (!db) {
@@ -330,15 +342,27 @@ app.post("/api/create-order", async (req, res) => {
     return res.status(400).json({ error: "VALIDATION_FAILED: ALL MANDATORY ATHLETE METRICS MUST BE SUPPLIED." });
   }
 
-  if (!utr || utr.trim().length < 6) {
-    return res.status(400).json({ error: "VALIDATION_FAILED: A VALID UPI UTR (12-DIGIT TRANSACTION ID) IS MANDATORY FOR MANUAL ENTRY VERIFICATION." });
+  const cleanPhone = String(phone).trim();
+  const cleanAadhaar = String(aadhaar).trim();
+  const cleanUtr = String(utr || "").trim();
+
+  // Strict digit checks. These values are also interpolated into a PostgREST
+  // filter below, so anything other than digits must be rejected here.
+  if (cleanPhone.length !== 10 || !DIGITS_ONLY.test(cleanPhone)) {
+    return res.status(400).json({ error: "Phone number must be exactly 10 digits." });
+  }
+  if (cleanAadhaar.length !== 12 || !DIGITS_ONLY.test(cleanAadhaar)) {
+    return res.status(400).json({ error: "Aadhaar number must be exactly 12 digits." });
+  }
+  if (cleanUtr.length < 6 || cleanUtr.length > 22 || !DIGITS_ONLY.test(cleanUtr)) {
+    return res.status(400).json({ error: "Enter the 12-digit UPI transaction reference (UTR) from your payment app." });
   }
 
   try {
     const { data: duplicate, error } = await db
       .from("players")
       .select("id, name, payment_status, razorpay_payment_id")
-      .or(`phone.eq.${phone},aadhaar.eq.${aadhaar},razorpay_payment_id.eq.${utr.trim()}`);
+      .or(`phone.eq.${cleanPhone},aadhaar.eq.${cleanAadhaar},razorpay_payment_id.eq.${cleanUtr}`);
 
     if (error) throw error;
 
@@ -356,17 +380,19 @@ app.post("/api/create-order", async (req, res) => {
     const uploadedPhotoUrl = await uploadBase64ToStorage(photo_url, "player");
 
     const newPlayer = {
-      player_code: "PENDING",
+      // NULL until approved: a shared "PENDING" value collides with the
+      // UNIQUE constraint on player_code as soon as two people are waiting.
+      player_code: null,
       name: name.trim(),
       age: Number(age),
       village: village.trim(),
-      phone: phone.trim(),
-      aadhaar: aadhaar.trim(),
+      phone: cleanPhone,
+      aadhaar: cleanAadhaar,
       jersey_size,
       photo_url: uploadedPhotoUrl,
       payment_status: "awaiting_approval",
       razorpay_order_id: orderId,
-      razorpay_payment_id: utr.trim(),
+      razorpay_payment_id: cleanUtr,
       role: role || "Allrounder",
     };
 
@@ -391,14 +417,20 @@ app.post("/api/approve-player/:id", checkAdminAuth, async (req, res) => {
     if (pError) throw pError;
     if (!pBatch || pBatch.length === 0) return res.status(404).json({ error: "Player not found." });
 
-    const nextCode = await getNextPlayerCode();
-    const { data: updated, error: updErr } = await db
-      .from("players")
-      .update({ payment_status: "paid", player_code: nextCode })
-      .eq("id", playerId)
-      .select();
-
-    if (updErr) throw updErr;
+    // Retry if two approvals race for the same code (unique index on paid codes).
+    let nextCode = "";
+    let updated: any[] | null = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      nextCode = await getNextPlayerCode();
+      const result = await db
+        .from("players")
+        .update({ payment_status: "paid", player_code: nextCode })
+        .eq("id", playerId)
+        .select();
+      if (!result.error) { updated = result.data; break; }
+      if (result.error.code !== "23505") throw result.error;
+    }
+    if (!updated) throw new Error("Could not assign a unique player code, please try again.");
     return res.json({ success: true, player_code: nextCode, player: updated[0] });
   } catch (err: any) {
     console.error("❌ ADMIN APPROVE PLAYER FAIL:", err);
@@ -412,7 +444,7 @@ app.post("/api/reject-player/:id", checkAdminAuth, async (req, res) => {
   try {
     const { data: updated, error: updErr } = await db
       .from("players")
-      .update({ payment_status: "rejected", player_code: "REJECTED" })
+      .update({ payment_status: "rejected", player_code: null })
       .eq("id", playerId)
       .select();
 
@@ -451,12 +483,21 @@ app.post("/api/razorpay-webhook", async (req: any, res) => {
   console.log("📥 RECEIVED WEBHOOK SIGNAL. BODY:", JSON.stringify(req.body));
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
-  if (isRazorpayConfigured() && webhookSecret && rzpSignature && rawBody) {
-    const expectedSig = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
-    if (expectedSig !== rzpSignature) {
-      console.error("❌ WEBHOOK ERROR: INVALID SIGNATURE RECEIVED.");
-      return res.status(400).json({ status: "bad_signature" });
-    }
+  // Never trust an unsigned webhook: without this check anyone could POST a
+  // fake "payment.captured" event and mark themselves as paid.
+  if (!webhookSecret) {
+    return res.status(503).json({ status: "webhook_not_configured" });
+  }
+  if (typeof rzpSignature !== "string" || !rawBody) {
+    return res.status(400).json({ status: "missing_signature" });
+  }
+  const expectedSig = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+  const sigOk =
+    expectedSig.length === rzpSignature.length &&
+    crypto.timingSafeEqual(Buffer.from(expectedSig), Buffer.from(rzpSignature));
+  if (!sigOk) {
+    console.error("❌ WEBHOOK ERROR: INVALID SIGNATURE RECEIVED.");
+    return res.status(400).json({ status: "bad_signature" });
   }
 
   const event = req.body.event;
@@ -1066,7 +1107,7 @@ app.get("/api/schedule", async (req, res) => {
 });
 
 // PUT /api/schedule - Persist match schedule updates centrally
-app.put("/api/schedule", async (req, res) => {
+app.put("/api/schedule", checkAdminAuth, async (req, res) => {
   try {
     const updatedSchedule = req.body;
     if (!Array.isArray(updatedSchedule)) {
@@ -1101,7 +1142,8 @@ app.put("/api/schedule", async (req, res) => {
 
       const { error } = await db.from("match_schedules").upsert(rows, { onConflict: "match_number" });
       if (error) {
-        console.warn("⚠️ Unable to upsert to match_schedules table in Supabase:", error.message);
+        console.error("❌ Unable to upsert to match_schedules table in Supabase:", error.message);
+        return res.status(500).json({ error: `Schedule was not saved to the database: ${error.message}` });
       } else {
         console.log("✅ Successfully synced match_schedules to Supabase!");
       }
@@ -1115,7 +1157,7 @@ app.put("/api/schedule", async (req, res) => {
 });
 
 // POST /api/schedule/reset - Reset schedule to tournament defaults
-app.post("/api/schedule/reset", async (req, res) => {
+app.post("/api/schedule/reset", checkAdminAuth, async (req, res) => {
   try {
     serverScheduleCache = [...DEFAULT_MATCH_SCHEDULE_SERVER];
     if (db) {
@@ -1174,7 +1216,7 @@ app.get("/api/teams", async (req, res) => {
 });
 
 // PUT /api/teams - Persist team rosters & configurations centrally
-app.put("/api/teams", async (req, res) => {
+app.put("/api/teams", checkAdminAuth, async (req, res) => {
   try {
     const updatedTeams = req.body;
     if (!Array.isArray(updatedTeams)) {
@@ -1197,7 +1239,8 @@ app.put("/api/teams", async (req, res) => {
 
       const { error } = await db.from("teams_rosters").upsert(rows, { onConflict: "name" });
       if (error) {
-        console.warn("⚠️ Unable to upsert to teams_rosters table in Supabase:", error.message);
+        console.error("❌ Unable to upsert to teams_rosters table in Supabase:", error.message);
+        return res.status(500).json({ error: `Teams were not saved to the database: ${error.message}` });
       }
     }
 
@@ -1393,8 +1436,8 @@ async function bootstrapServer() {
           console.error(`❌ HANDSHAKE FAIL: Database connectivity test failed. Invalid URL, key, or 'players' table missing.`);
           console.error(`❌ Query Error: ${dbError.message}`);
         } else {
+          // No auto-seeding: demo players must never be written into the live database.
           console.log("✅ HANDSHAKE COMPLETE: Database connection validated successfully!");
-          await seedDatabaseIfEmpty();
         }
       })
       .catch((err: any) => {

@@ -231,7 +231,6 @@ const DEFAULT_PLAYERS: Player[] = [
   }
 ];
 
-const ADMIN_PASS = "mcc@2468";
 
 // ==============================================================================
 // TEAMS CONFIGURATION
@@ -1057,11 +1056,16 @@ export default function App() {
     localStorage.setItem("mcc_match_schedule_2026", JSON.stringify(updated));
 
     try {
-      await fetch("/api/schedule", {
+      const res = await fetch("/api/schedule", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-admin-password": adminPassword },
         body: JSON.stringify(updated),
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(`Schedule was NOT saved: ${err.error || res.statusText}`);
+        return;
+      }
       logSystemMsg("[🛰️] SCHEDULE_SYNC: Central schedule synced across devices.");
     } catch (err) {
       console.error("❌ Failed to sync schedule to server:", err);
@@ -1073,7 +1077,7 @@ export default function App() {
       setMatchSchedule(DEFAULT_MATCH_SCHEDULE);
       localStorage.removeItem("mcc_match_schedule_2026");
       try {
-        await fetch("/api/schedule/reset", { method: "POST" });
+        await fetch("/api/schedule/reset", { method: "POST", headers: { "x-admin-password": adminPassword } });
         logSystemMsg("[🛰️] SCHEDULE_RESET: Server schedule reset to defaults.");
       } catch (err) {
         console.error("❌ Failed to reset server schedule:", err);
@@ -1160,13 +1164,40 @@ export default function App() {
     setTeamsData(teamsToSync);
     localStorage.setItem("mcc_teams_rosters", JSON.stringify(teamsToSync));
     try {
-      await fetch("/api/teams", {
+      const res = await fetch("/api/teams", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-admin-password": adminPassword },
         body: JSON.stringify(teamsToSync),
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(`Team changes were NOT saved: ${err.error || res.statusText}`);
+      }
     } catch (err) {
       console.error("❌ Failed to sync teams to server:", err);
+    }
+  };
+
+  // Admin login is verified by the server; the password is never stored in the page source.
+  const attemptAdminLogin = async () => {
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Incorrect admin password.");
+        return;
+      }
+      setIsAdminAuthenticated(true);
+      logSystemMsg("AUTHENTICATED: Admin session verified.");
+      // Reload players with the admin header so phone numbers and UTRs are visible.
+      const pRes = await fetch("/api/players", { headers: { "x-admin-password": adminPassword } });
+      if (pRes.ok) setPlayers(await pRes.json());
+    } catch (err: any) {
+      alert(`Login failed: ${err.message}`);
     }
   };
 
@@ -1519,7 +1550,7 @@ export default function App() {
   const fetchDbDiagnostics = async () => {
     setIsDiagRefreshing(true);
     try {
-      const res = await fetch("/api/db-diagnostics");
+      const res = await fetch("/api/db-diagnostics", { headers: { "x-admin-password": adminPassword } });
       if (res.ok) {
         const data = await res.json();
         setDbDiag(data);
@@ -1556,7 +1587,7 @@ export default function App() {
   // Dynamic fetcher engine for real-time ledger sync
   const fetchPlayersAndOwners = async () => {
     try {
-      const pRes = await fetch("/api/players");
+      const pRes = await fetch("/api/players", isAdminAuthenticated ? { headers: { "x-admin-password": adminPassword } } : undefined);
       if (pRes.ok) {
         const pData = await pRes.json();
         setPlayers(pData);
@@ -3724,13 +3755,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                         <button
                           type="button"
                           onClick={() => {
-                            if (adminPassword === ADMIN_PASS) {
-                              setIsAdminAuthenticated(true);
-                              logSystemMsg("AUTHENTICATED: Admin terminal active.");
-                            } else {
-                              alert("ACCESS EXPIRED OR INVALID PORTAL SIGNATURE.");
-                              logSystemMsg("SECURITY_BREACH: Authentication rejected.");
-                            }
+                            attemptAdminLogin();
                           }}
                           className="bg-slate-900 border border-slate-800 text-white hover:bg-blue-600 font-bold px-4 py-2 rounded-lg text-xs cursor-pointer select-none"
                         >
@@ -3904,26 +3929,14 @@ ${JSON.stringify(webhookPayload, null, 2)}
                                 onChange={e => setAdminPassword(e.target.value)}
                                 onKeyDown={e => {
                                   if (e.key === 'Enter') {
-                                    if (adminPassword === ADMIN_PASS) {
-                                      setIsAdminAuthenticated(true);
-                                      logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
-                                    } else {
-                                      alert("INVALID MASTER SECURITY CODE.");
-                                      logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
-                                    }
+                                    attemptAdminLogin();
                                   }
                                 }}
                                 className="border border-slate-700 bg-slate-900 text-white rounded-xl p-2.5 focus:ring-2 focus:ring-[#00f0ff] focus:border-transparent text-xs font-mono w-56 placeholder-slate-500"
                               />
                               <button
                                 onClick={() => {
-                                  if (adminPassword === ADMIN_PASS) {
-                                    setIsAdminAuthenticated(true);
-                                    logSystemMsg("AUTHENTICATED: Admin session verified on Squad tab.");
-                                  } else {
-                                    alert("INVALID MASTER SECURITY CODE.");
-                                    logSystemMsg("SECURITY_BREACH: Failed admin credentials on Squad tab.");
-                                  }
+                                  attemptAdminLogin();
                                 }}
                                 className="bg-[#00f0ff] text-slate-950 font-mono font-extrabold hover:bg-white text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
                               >
@@ -5094,13 +5107,7 @@ ${JSON.stringify(webhookPayload, null, 2)}
                     </div>
                     <button 
                       onClick={() => {
-                        if (adminPassword === ADMIN_PASS) {
-                          setIsAdminAuthenticated(true);
-                          logSystemMsg("AUTHENTICATED: Admin terminal active.");
-                        } else {
-                          alert("ACCESS EXPIRED OR INVALID PORTAL SIGNATURE.");
-                          logSystemMsg("SECURITY_BREACH: Authentication rejected.");
-                        }
+                        attemptAdminLogin();
                       }}
                       className="w-full bg-slate-900 text-white hover:bg-blue-600 rounded-xl py-3 font-bold uppercase transition-colors tracking-wider shadow-md hover:shadow-lg select-none cursor-pointer text-xs"
                     >
