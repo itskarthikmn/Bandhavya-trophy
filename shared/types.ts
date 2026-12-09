@@ -2,12 +2,12 @@
 
 export type PaymentStatus =
   | "pending_payment" // Razorpay order created, payment not finished
-  | "awaiting_approval" // manual UPI: UTR submitted, admin must check it
+  | "awaiting_approval" // 2026 only: manual UPI payments waiting for a check
   | "paid"
   | "rejected"
   | "failed";
 
-export type PaymentMethod = "razorpay" | "upi" | "cash" | "admin";
+export type PaymentMethod = "razorpay" | "upi" | "cash" | "admin"; // "upi" = 2026 manual payments
 
 export const PLAYER_ROLES = ["Batsman", "Bowler", "Allrounder", "Wicket Keeper"] as const;
 export const JERSEY_SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] as const;
@@ -120,10 +120,6 @@ export interface TournamentSettings {
   team_count: number;
   squad_size: number;
 
-  /** "auto" uses Razorpay when its keys are set, otherwise manual UPI. */
-  payment_mode: "auto" | "upi";
-  upi_id: string;
-  upi_payee_name: string;
 
   prize_pool: string;
   prizes: PrizeLine[];
@@ -144,7 +140,8 @@ export interface SeasonSummary {
   is_current: boolean;
 }
 
-export type PaymentMode = "razorpay" | "upi" | "closed";
+export type PaymentMode = "razorpay" | "closed";
+export type ClosedReason = "not_open" | "payments_not_ready";
 
 export interface PublicConfig {
   season: number;
@@ -155,8 +152,7 @@ export interface PublicConfig {
     mode: PaymentMode;
     razorpayKeyId: string | null;
     fee: number;
-    upiId: string;
-    upiPayee: string;
+    closedReason: ClosedReason | null;
   };
   backend: "supabase" | "demo";
 }
@@ -170,12 +166,10 @@ export interface RegistrationInput {
   jersey_size: string;
   role: string;
   photo: string; // data URL or https URL
-  utr?: string;
 }
 
 export type RegistrationResult =
-  | { mode: "upi"; reference: string; status: "awaiting_approval" }
-  | {
+  {
       mode: "razorpay";
       reference: string;
       orderId: string;

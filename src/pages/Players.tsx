@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Search, Users } from "lucide-react";
-import { PLAYER_ROLES } from "../../shared/types";
-import { Avatar } from "../components/Media";
-import { Card, EmptyState, PageHeader, cx } from "../components/ui";
+import { PLAYER_ROLES, type Team } from "../../shared/types";
+import { PlayerCard } from "../components/PlayerCard";
+import { EmptyState, PageHeader, cx } from "../components/ui";
 import { useSiteData } from "../lib/data";
 import { playerForSlot } from "../lib/teams";
 
@@ -12,10 +12,10 @@ export function PlayersPage() {
   const [role, setRole] = useState<string>("All");
 
   const teamOf = useMemo(() => {
-    const map = new Map<number, string>();
+    const map = new Map<number, Team>();
     for (const t of teams) for (const e of t.roster) {
       const p = playerForSlot(e, players);
-      if (p) map.set(p.id, t.name);
+      if (p) map.set(p.id, t);
     }
     return map;
   }, [teams, players]);
@@ -62,18 +62,8 @@ export function PlayersPage() {
       {shown.length === 0 ? (
         <EmptyState icon={<Users className="size-5" />} title={players.length ? "No players match your search" : "No confirmed players yet"} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => (
-            <Card key={p.id} className="flex items-center gap-3 p-3">
-              <Avatar src={p.photo_url} name={p.name} size={56} rounded="lg" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">{p.name}</p>
-                <p className="truncate text-xs text-muted">{p.role || "Player"} · {p.village}</p>
-                {teamOf.get(p.id) && <p className="truncate text-xs font-medium text-navy-700">{teamOf.get(p.id)}</p>}
-              </div>
-              <span className="text-sm font-bold tabular-nums text-gold-700">#{p.player_code}</span>
-            </Card>
-          ))}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          {shown.map((p) => <PlayerCard key={p.id} player={p} team={teamOf.get(p.id)} teamName={teamOf.get(p.id)?.name} />)}
         </div>
       )}
     </div>

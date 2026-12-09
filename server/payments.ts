@@ -1,10 +1,9 @@
 import crypto from "crypto";
-import Razorpay from "razorpay";
-import type { PaymentMode, TournamentSettings } from "../shared/types.js";
+import type { ClosedReason, PaymentMode, TournamentSettings } from "../shared/types.js";
 
-// Razorpay switches on by itself when RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET
-// are set (e.g. in Vercel's environment variables). Without them the site
-// falls back to manual UPI with admin approval.
+// Registration fees are paid online through Razorpay only. Payments switch on
+// when RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are set (e.g. in Vercel's
+// environment variables); until then online registration stays closed.
 
 export interface RazorpayEnv {
   keyId?: string;
@@ -25,9 +24,14 @@ export function razorpayReady(env: RazorpayEnv): boolean {
 }
 
 export function resolvePaymentMode(settings: TournamentSettings, env: RazorpayEnv): PaymentMode {
-  if (!settings.registration_open) return "closed";
-  if (settings.payment_mode === "auto" && razorpayReady(env)) return "razorpay";
-  return "upi";
+  return settings.registration_open && razorpayReady(env) ? "razorpay" : "closed";
+}
+
+/** Why registration is closed, for the message players see. */
+export function closedReason(settings: TournamentSettings, env: RazorpayEnv): ClosedReason | null {
+  if (!settings.registration_open) return "not_open";
+  if (!razorpayReady(env)) return "payments_not_ready";
+  return null;
 }
 
 function hmacHex(secret: string, data: string | Buffer): string {
@@ -63,12 +67,19 @@ export async function createRazorpayOrder(
   receipt: string,
   notes: Record<string, string>,
 ): Promise<CreatedOrder> {
-  const client = new Razorpay({ key_id: env.keyId!, key_secret: env.keySecret! });
-  const order: any = await client.orders.create({
-    amount: Math.round(amountRupees * 100),
-    currency: "INR",
-    receipt: receipt.slice(0, 40),
-    notes,
+  // Razorpay Orders API: https://razorpay.com/docs/api/orders/create/
+  const res = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Basic " + Buffer.from(`${env.keyId}:${env.keySecret}`).toString("base64"),
+    },
+    body: JSON.stringify({ amount: Math.round(amountRupees * 100), currency: "INR", receipt: receipt.slice(0, 40), notes }),
+    signal: AbortSignal.timeout(15000),
   });
+  const order: any = await res.json().catch(() => null);
+  if (!res.ok || !order?.id) {
+    throw new Error(`Razorpay order failed (${res.status}): ${order?.error?.description || "no details"}`);
+  }
   return { id: order.id, amount: Number(order.amount), currency: "INR" };
 }

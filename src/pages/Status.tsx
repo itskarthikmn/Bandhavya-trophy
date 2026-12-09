@@ -7,7 +7,7 @@ import { navigate } from "../lib/router";
 
 const LABELS: Record<string, { text: string; tone: "success" | "warn" | "danger" | "neutral"; help: string }> = {
   paid: { text: "Confirmed", tone: "success", help: "Your place is confirmed. See you at the ground!" },
-  awaiting_approval: { text: "Waiting for approval", tone: "warn", help: "The organisers are checking your UPI payment." },
+  awaiting_approval: { text: "Waiting for approval", tone: "warn", help: "The organisers are checking your payment." },
   pending_payment: { text: "Payment not completed", tone: "warn", help: "Your online payment did not finish. Register again with the same phone number to retry." },
   rejected: { text: "Not approved", tone: "danger", help: "Your payment couldn't be verified. Please contact the organisers." },
   failed: { text: "Payment failed", tone: "danger", help: "Please register again or contact the organisers." },

@@ -8,7 +8,7 @@ import { JERSEY_SIZES, PLAYER_ROLES } from "../shared/types.js";
 import { SETTINGS_2026 } from "../shared/season2026.js";
 import { checkPassword, issueToken, LoginLimiter, verifyToken } from "./auth.js";
 import {
-  createRazorpayOrder, razorpayReady, readRazorpayEnv, resolvePaymentMode,
+  closedReason, createRazorpayOrder, razorpayReady, readRazorpayEnv, resolvePaymentMode,
   verifyCheckoutSignature, verifyWebhookSignature,
 } from "./payments.js";
 import { ConflictError, createStore, type SeasonRow, type Store } from "./store.js";
@@ -79,7 +79,8 @@ function cleanSettings(input: any, base: TournamentSettings): TournamentSettings
       };
     }
   }
-  out.payment_mode = out.payment_mode === "upi" ? "upi" : "auto";
+  // Manual UPI settings from 2026 are no longer used.
+  delete out.payment_mode; delete out.upi_id; delete out.upi_payee_name;
   // Only allow web links (no javascript: URLs) in anything rendered as a link.
   for (const k of ["instagram_url", "scoring_url", "logo_url"] as const) {
     if (out[k] && !/^https:\/\//.test(out[k])) out[k] = "";
@@ -220,8 +221,7 @@ export function createApp(store: Store = createStore()) {
         mode,
         razorpayKeyId: mode === "razorpay" ? env.keyId! : null,
         fee: current.settings.entry_fee,
-        upiId: current.settings.upi_id,
-        upiPayee: current.settings.upi_payee_name,
+        closedReason: closedReason(current.settings, env),
       },
       backend: store.kind,
     };
@@ -263,9 +263,13 @@ export function createApp(store: Store = createStore()) {
     const s = season.settings;
     const env = readRazorpayEnv();
     const mode = resolvePaymentMode(s, env);
-    if (mode === "closed") throw new HttpError(403, "Registration is closed.");
+    if (mode === "closed") {
+      throw new HttpError(403, closedReason(s, env) === "payments_not_ready"
+        ? "Online payment is not available yet. Please try again later."
+        : "Registration is closed.");
+    }
 
-    const v = validateRegistration(req.body, { requireUtr: mode === "upi" });
+    const v = validateRegistration(req.body);
     if (!v.ok) throw new HttpError(400, v.error);
     const input = v.value;
 
@@ -279,14 +283,10 @@ export function createApp(store: Store = createStore()) {
     if (blocking) {
       throw new HttpError(409, blocking.payment_status === "paid"
         ? "This phone number or Aadhaar is already registered for this season."
-        : "A registration with this phone number or Aadhaar is already waiting for approval.");
+        : "A registration with this phone number or Aadhaar already exists. Please contact the organisers.");
     }
     // An unfinished online payment can be retried: reuse that registration.
     const retry = existing.find((p) => p.payment_status === "pending_payment") || null;
-
-    if (input.utr && (await store.findActiveByUtr(input.utr)).length > 0) {
-      throw new HttpError(409, "This UPI transaction reference has already been used.");
-    }
 
     const photoUrl = await store.uploadImage(input.photo, `p${season.year}`);
     const base = {
@@ -295,33 +295,21 @@ export function createApp(store: Store = createStore()) {
       player_code: null, paid_at: null,
     };
 
-    let result: RegistrationResult;
-    if (mode === "razorpay") {
-      const receipt = `bt${season.year}_${crypto.randomBytes(5).toString("hex")}`;
-      const order = await createRazorpayOrder(env, s.entry_fee, receipt, {
-        season: String(season.year), name: input.name, phone: input.phone,
-      });
-      const fields = {
-        ...base, payment_status: "pending_payment" as const, razorpay_order_id: order.id,
-        razorpay_payment_id: null, payment_method: "razorpay" as const, amount_paid: null,
-      };
-      if (retry) await store.updatePlayer(retry.id, fields);
-      else await store.insertPlayer(fields);
-      result = {
-        mode: "razorpay", reference: order.id, orderId: order.id, keyId: env.keyId!, amount: order.amount,
-        currency: "INR", name: `${s.name_en} ${season.year}`, description: "Player registration fee",
-        prefill: { name: input.name, contact: input.phone },
-      };
-    } else {
-      const reference = `BT${season.year}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
-      const fields = {
-        ...base, payment_status: "awaiting_approval" as const, razorpay_order_id: reference,
-        razorpay_payment_id: input.utr!, payment_method: "upi" as const, amount_paid: s.entry_fee,
-      };
-      if (retry) await store.updatePlayer(retry.id, fields);
-      else await store.insertPlayer(fields);
-      result = { mode: "upi", reference, status: "awaiting_approval" };
-    }
+    const receipt = `bt${season.year}_${crypto.randomBytes(5).toString("hex")}`;
+    const order = await createRazorpayOrder(env, s.entry_fee, receipt, {
+      season: String(season.year), name: input.name, phone: input.phone,
+    });
+    const fields = {
+      ...base, payment_status: "pending_payment" as const, razorpay_order_id: order.id,
+      razorpay_payment_id: null, payment_method: "razorpay" as const, amount_paid: null,
+    };
+    if (retry) await store.updatePlayer(retry.id, fields);
+    else await store.insertPlayer(fields);
+    const result: RegistrationResult = {
+      mode: "razorpay", reference: order.id, orderId: order.id, keyId: env.keyId!, amount: order.amount,
+      currency: "INR", name: `${s.name_en} ${season.year}`, description: "Player registration fee",
+      prefill: { name: input.name, contact: input.phone },
+    };
     cache.clear();
     res.json(result);
   }));
@@ -436,7 +424,7 @@ export function createApp(store: Store = createStore()) {
       role: (PLAYER_ROLES as readonly string[]).includes(b.role) ? b.role : "Allrounder",
       photo_url: photo, payment_status: "awaiting_approval",
       razorpay_order_id: `BT${season.year}-ADM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
-      razorpay_payment_id: null, payment_method: b.payment_method === "upi" ? "upi" : "cash",
+      razorpay_payment_id: null, payment_method: "cash",
       amount_paid: Number.isFinite(Number(b.amount_paid)) ? Number(b.amount_paid) : season.settings.entry_fee, paid_at: null,
     });
     const paid = await assignCodeAndMarkPaid(inserted, {});

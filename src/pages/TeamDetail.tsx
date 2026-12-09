@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, Download, UserRound } from "lucide-react";
-import type { PublicPlayer } from "../../shared/types";
+import { ArrowLeft, Download } from "lucide-react";
 import { Avatar, TeamLogo } from "../components/Media";
-import { Alert, Badge, Button, Card, EmptyState, SectionTitle } from "../components/ui";
+import { Alert, Badge, Card, EmptyState, SectionTitle } from "../components/ui";
+import { PlayerCard } from "../components/PlayerCard";
 import { useSiteData } from "../lib/data";
 import { href } from "../lib/router";
 import { findTeam, ownerForTeam, playerForSlot, teamColors } from "../lib/teams";
@@ -46,46 +46,58 @@ export function TeamDetailPage({ name }: { name: string }) {
     }
   }
 
-  return (
-    <div className="space-y-6">
-      <a href={href("teams", seasonQ)} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-navy-900">
-        <ArrowLeft className="size-4" aria-hidden /> All teams
-      </a>
+  const filled = slots.filter((x) => x.player).length;
+  const { fg } = teamColors(team, team.name);
 
-      <Card className="overflow-hidden">
-        <div className="h-2" style={{ background: bg }} aria-hidden />
-        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <TeamLogo name={team.name} team={team} owner={owner} size={72} />
-            <div>
-              <h1 className="text-2xl font-bold text-navy-900">{team.name}</h1>
-              <p className="text-sm text-muted">{config.settings.name_en} {config.season} · {slots.filter((s) => s.player).length} of {slots.length} players</p>
+  return (
+    <div className="space-y-8">
+      <section className="bleed relative -mt-8 overflow-hidden text-white" style={{ background: `linear-gradient(120deg, ${bg} 0%, ${bg} 35%, #071226 100%)` }}>
+        <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_14px)]" aria-hidden />
+        <div className="relative mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6">
+          <a href={href("teams", seasonQ)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white">
+            <ArrowLeft className="size-4" aria-hidden /> All teams
+          </a>
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-5">
+              <span className="rounded-2xl bg-white p-2.5 shadow-2xl ring-4 ring-white/20"><TeamLogo name={team.name} team={team} owner={owner} size={104} /></span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: fg }}>{config.settings.name_en} {config.season}</p>
+                <h1 className="font-display mt-1 text-3xl font-black uppercase leading-tight tracking-wide sm:text-5xl">{team.name}</h1>
+                <p className="mt-2 text-sm text-white/80">{owner ? <>Owner <span className="font-semibold text-white">{owner.name}</span> · </> : null}{filled} of {slots.length} players</p>
+              </div>
             </div>
+            <button onClick={downloadPoster} disabled={busy}
+              className="bg-gold-gradient inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-lg px-5 text-sm font-bold uppercase tracking-wide text-navy-950 shadow-lg hover:brightness-105 disabled:opacity-70 sm:self-auto">
+              <Download className="size-4" /> {busy ? "Preparing…" : "Squad poster"}
+            </button>
           </div>
-          <Button variant="secondary" onClick={downloadPoster} loading={busy}><Download className="size-4" /> Download squad image</Button>
         </div>
-      </Card>
+      </section>
       {error && <Alert tone="warn">{error}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <Card className="h-fit p-5">
-          <SectionTitle>Owner</SectionTitle>
+      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+        <div>
+          <SectionTitle kn="ಮಾಲೀಕರು">Owner</SectionTitle>
           {owner ? (
-            <div className="flex flex-col items-center text-center">
-              <Avatar src={owner.photo_url} name={owner.name} size={96} />
-              <p className="mt-3 font-semibold text-ink">{owner.name}</p>
-              {team.ownerNotPlaying && <Badge className="mt-1">Non-playing owner</Badge>}
-              {owner.bio && <p className="mt-2 text-sm italic text-muted">“{owner.bio}”</p>}
-            </div>
+            <Card className="overflow-hidden text-center">
+              <div className="h-16" style={{ background: `linear-gradient(135deg, ${bg}, #071226)` }} aria-hidden />
+              <div className="-mt-12 flex flex-col items-center px-5 pb-6">
+                <Avatar src={owner.photo_url} name={owner.name} size={104} className="border-4 border-white shadow-md" />
+                <p className="font-display mt-3 text-lg font-extrabold text-navy-900">{owner.name}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-gold-700">Franchise owner</p>
+                {team.ownerNotPlaying && <Badge className="mt-2">Non-playing owner</Badge>}
+                {owner.bio && <p className="mt-3 text-sm italic text-muted">“{owner.bio}”</p>}
+              </div>
+            </Card>
           ) : (
-            <p className="text-sm text-muted">Owner to be announced.</p>
+            <Card className="p-5"><p className="text-sm text-muted">Owner to be announced.</p></Card>
           )}
-        </Card>
+        </div>
 
         <div>
-          <SectionTitle>Squad</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {slots.map(({ slot, player }) => <PlayerSlot key={slot} slot={slot} player={player} />)}
+          <SectionTitle kn="ತಂಡದ ಆಟಗಾರರು">Squad</SectionTitle>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+            {slots.map(({ slot, player }) => <PlayerCard key={slot} slot={slot} player={player} team={team} />)}
           </div>
         </div>
       </div>
@@ -122,26 +134,5 @@ export function TeamDetailPage({ name }: { name: string }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function PlayerSlot({ slot, player }: { slot: number; player?: PublicPlayer }) {
-  if (!player) {
-    return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-line bg-white p-3 text-sm text-subtle">
-        <span className="flex size-12 items-center justify-center rounded-full bg-navy-50"><UserRound className="size-5" aria-hidden /></span>
-        Slot {slot} · open
-      </div>
-    );
-  }
-  return (
-    <Card className="flex items-center gap-3 p-3">
-      <Avatar src={player.photo_url} name={player.name} size={48} />
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-ink">{player.name}</p>
-        <p className="text-xs text-muted">{player.role || "Player"} · {player.village}</p>
-      </div>
-      <span className="ml-auto text-sm font-bold tabular-nums text-gold-700">#{player.player_code}</span>
-    </Card>
   );
 }

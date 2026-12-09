@@ -63,7 +63,7 @@ function Seasons() {
           <Toggle label="Copy team names, colours and logos" checked={copyTeams} onChange={setCopyTeams} hint="Squads start empty." />
           <Toggle label="Copy team owners" checked={copyOwners} onChange={setCopyOwners} />
           <Alert tone="info">
-            The new season becomes the one shown on the website. Settings (fee, UPI, venue, prizes) are copied; winners are cleared and
+            The new season becomes the one shown on the website. Settings (fee, venue, prizes) are copied; winners are cleared and
             registration starts <strong>closed</strong> so you can check everything first. Player codes start again from 001.
           </Alert>
         </div>
@@ -108,18 +108,12 @@ export function SettingsAdmin() {
       <form onSubmit={save} className="space-y-5">
         <Section title="Registration & payment" description={
           status?.razorpay.keys
-            ? "Razorpay keys are set: with “Automatic”, players pay online and are confirmed instantly."
-            : "Razorpay keys are not set, so players pay to your UPI ID and you approve each payment. Add the keys in Vercel to switch online payments on."
+            ? "Razorpay is connected: players pay online and get their player number instantly."
+            : "Razorpay keys are not set yet. Players can register only after you add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Vercel and redeploy."
         }>
           <div className="sm:col-span-2"><Toggle label="Registration open" checked={s.registration_open} onChange={(v) => set("registration_open", v)} hint="Players can register only while this is on." /></div>
           <Input label="Entry fee (₹)" {...num("entry_fee")} />
           <Input label="Maximum players" {...num("max_players")} hint="Registration stops when this many are confirmed." />
-          <Select label="Payment method" value={s.payment_mode} onChange={(e) => set("payment_mode", e.target.value as TournamentSettings["payment_mode"])}>
-            <option value="auto">Automatic — Razorpay if keys are set, otherwise UPI</option>
-            <option value="upi">Always manual UPI</option>
-          </Select>
-          <Input label="UPI ID" {...text("upi_id")} placeholder="name@bank" />
-          <Input label="UPI payee name" {...text("upi_payee_name")} />
         </Section>
 
         <Section title="Tournament">

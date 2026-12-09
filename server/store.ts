@@ -29,7 +29,6 @@ export interface Store {
   findPlayerByReference(reference: string): Promise<Player | null>;
   /** Registrations in a season that still hold a phone/Aadhaar (not rejected or failed). */
   findActiveByIdentity(season: number, phone: string, aadhaar: string): Promise<Player[]>;
-  findActiveByUtr(utr: string): Promise<Player[]>;
   insertPlayer(p: NewPlayer): Promise<Player>;
   updatePlayer(id: number, patch: Partial<Player>): Promise<Player | null>;
   /** Mark paid only if not already paid. Returns null if it was already paid. */
@@ -227,15 +226,6 @@ export class SupabaseStore implements Store {
     return (data || []) as unknown as Player[];
   }
 
-  async findActiveByUtr(utr: string) {
-    const { data, error } = await this.db
-      .from("players")
-      .select(PLAYER_COLUMNS)
-      .eq("razorpay_payment_id", utr)
-      .not("payment_status", "in", "(rejected,failed)");
-    if (error) fail(error);
-    return (data || []) as unknown as Player[];
-  }
 
   async insertPlayer(p: NewPlayer) {
     const { data, error } = await this.db.from("players").insert(p).select(PLAYER_COLUMNS).single();
@@ -406,9 +396,6 @@ export class MemoryStore implements Store {
   async findActiveByIdentity(season: number, phone: string, aadhaar: string) {
     return structuredClone(this.players.filter((p) =>
       p.season === season && !["rejected", "failed"].includes(p.payment_status) && (p.phone === phone || p.aadhaar === aadhaar)));
-  }
-  async findActiveByUtr(utr: string) {
-    return structuredClone(this.players.filter((p) => p.razorpay_payment_id === utr && !["rejected", "failed"].includes(p.payment_status)));
   }
   async insertPlayer(p: NewPlayer) {
     const row: Player = { ...structuredClone(p), id: this.nextId++, created_at: new Date().toISOString() };

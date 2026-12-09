@@ -5,7 +5,7 @@ Website for the Bandhavya Trophy cricket tournament run by MCC Juniors, Managond
 - **Website:** React + Vite + Tailwind
 - **API:** Express, deployed as one Vercel function (`api/index.ts`)
 - **Database and photos:** Supabase, free plan
-- **Payments:** Razorpay when keys are set, otherwise manual UPI with admin approval
+- **Payments:** Razorpay
 
 ## Run it on your computer
 
@@ -33,8 +33,8 @@ The project is set up by `vercel.json`, which builds the site and serves the API
 | `ADMIN_PASS` | Yes | A long, new password. The old 2026 password is visible in this public repository's history, so don't reuse it. |
 | `SUPABASE_URL` | Yes | Supabase → Project Settings → API → Project URL |
 | `SUPABASE_SERVICE_KEY` | Yes | Supabase → Project Settings → API → `service_role` key. Keep it secret; it is only used on the server. |
-| `RAZORPAY_KEY_ID` | For online payments | Razorpay Dashboard → Account & Settings → API Keys |
-| `RAZORPAY_KEY_SECRET` | For online payments | Shown once when you generate the key |
+| `RAZORPAY_KEY_ID` | Yes, to open registration | Razorpay Dashboard → Account & Settings → API Keys |
+| `RAZORPAY_KEY_SECRET` | Yes, to open registration | Shown once when you generate the key |
 | `RAZORPAY_WEBHOOK_SECRET` | Recommended with Razorpay | The secret you type when creating the webhook (below) |
 | `CACHE_SECONDS` | No | How long public data is cached; default 10 |
 
@@ -58,14 +58,16 @@ Each file is safe to run again. Photos go to a public storage bucket called `pla
 
 ## Payments
 
-In **Admin → Season settings → Registration & payment**:
+Players pay the entry fee online with **Razorpay** (UPI apps, cards, net banking, wallets) and get their player number automatically when the payment succeeds. There is no manual UPI/UTR option any more.
 
-- **Automatic** (default): uses Razorpay if `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, otherwise manual UPI.
-- **Always manual UPI**: players pay to your UPI ID (a QR code is shown) and enter the 12-digit UTR. You check it in your bank or UPI app and press **Approve** under **Registrations**. Approving gives the player the next player code.
+Registration is open only when **both** of these are true:
 
-Players paying cash at the ground can be added under **Registrations → Add player**. They are confirmed straight away.
+- **Registration open** is switched on in **Admin → Season settings**.
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set in Vercel.
 
-### Switching on Razorpay
+Until the keys are added, the registration page says "Registration opens soon". Players paying cash at the ground can still be added under **Admin → Registrations → Add player**; they are confirmed straight away.
+
+### Setting up Razorpay
 
 1. Complete Razorpay KYC and activate the account.
 2. **Test first:** generate *Test mode* keys, put them in Vercel, redeploy, and register with a [test card or UPI ID](https://razorpay.com/docs/payments/payments/test-card-upi-details/). The player should be confirmed with a code automatically.
