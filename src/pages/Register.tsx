@@ -36,7 +36,7 @@ export function RegisterPage() {
   if (!isCurrent || mode === "closed") {
     return (
       <div className="mx-auto max-w-xl">
-        <PageHeader title="Player registration" kn="ಆಟಗಾರರ ನೋಂದಣಿ" />
+        <PageHeader width="max-w-xl" title="Player registration" kn="ಆಟಗಾರರ ನೋಂದಣಿ" />
         <Card className="p-8 text-center">
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-navy-50 text-navy-700"><Lock className="size-5" /></div>
           <p className="text-lg font-semibold text-ink">Registration is closed</p>
@@ -95,7 +95,7 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
+      <PageHeader width="max-w-3xl"
         title="Player registration"
         kn="ಆಟಗಾರರ ನೋಂದಣಿ"
         description={`${s.name_en} ${config.season} · Entry fee ${rupees(config.payment.fee)} · ${Math.max(0, s.max_players - players.length)} places left`}

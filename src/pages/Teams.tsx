@@ -3,7 +3,10 @@ import { TeamLogo } from "../components/Media";
 import { Card, EmptyState, PageHeader } from "../components/ui";
 import { useSiteData } from "../lib/data";
 import { href } from "../lib/router";
-import { ownerForTeam, playerForSlot } from "../lib/teams";
+import { ownerForTeam, playerForSlot, teamColors } from "../lib/teams";
+import type { Team } from "../../shared/types";
+
+const colors = (t: Team) => teamColors(t, t.name);
 
 export function TeamsPage() {
   const { teams, owners, players, config } = useSiteData();
@@ -23,14 +26,19 @@ export function TeamsPage() {
             const filled = team.roster.filter((e) => playerForSlot(e, players)).length;
             return (
               <a key={team.name} href={href(`teams/${encodeURIComponent(team.name)}`, seasonQ)} className="group">
-                <Card className="flex h-full items-center gap-4 p-4 transition-colors group-hover:border-navy-700/40 group-hover:bg-navy-50/40">
-                  <TeamLogo name={team.name} team={team} owner={owner} size={56} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-navy-900">{team.name}</p>
-                    <p className="truncate text-sm text-muted">{owner ? `Owner: ${owner.name}` : "Owner to be announced"}</p>
-                    <p className="mt-1 text-xs text-subtle">{filled} of {team.roster.length} players</p>
+                <Card className="h-full overflow-hidden transition-transform group-hover:-translate-y-0.5">
+                  <div className="relative flex items-center gap-4 px-4 py-4" style={{ background: `linear-gradient(135deg, ${colors(team).bg}, ${colors(team).bg} 60%, rgba(0,0,0,0.75) 170%)`, color: colors(team).fg }}>
+                    <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_12px)]" aria-hidden />
+                    <span className="relative rounded-xl bg-white/95 p-1.5 shadow-md"><TeamLogo name={team.name} team={team} owner={owner} size={56} /></span>
+                    <p className="font-display relative min-w-0 flex-1 text-lg font-extrabold uppercase leading-tight tracking-wide">{team.name}</p>
                   </div>
-                  <ChevronRight className="size-5 text-subtle group-hover:text-navy-800" aria-hidden />
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{owner ? owner.name : "Owner to be announced"}</p>
+                      <p className="text-xs text-subtle">{owner ? "Franchise owner · " : ""}{filled} of {team.roster.length} players</p>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold uppercase tracking-wide text-navy-800 group-hover:text-gold-700">Squad <ChevronRight className="size-4" aria-hidden /></span>
+                  </div>
                 </Card>
               </a>
             );
