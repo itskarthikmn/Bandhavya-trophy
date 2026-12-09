@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import { ArrowRight, BarChart3, CalendarDays, Info, MapPin, Medal, PlayCircle, Shield, Swords, Trophy, Users, Wallet } from "lucide-react";
 import type { Match, Owner, PublicConfig, PublicPlayer, Team } from "../../shared/types";
 import { Crest } from "../components/Layout";
@@ -9,7 +10,8 @@ import { Alert, SectionTitle, Stat, cx } from "../components/ui";
 import { useSiteData } from "../lib/data";
 import { formatDateRange, rupees } from "../lib/format";
 import { href } from "../lib/router";
-import { findTeam, ownerForTeam, playerForSlot, teamColors } from "../lib/teams";
+import { findTeam, ownerForTeam, playerForSlot } from "../lib/teams";
+import { TeamGrid } from "../components/TeamGrid";
 
 function useCountdown(iso: string) {
   const target = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T07:00:00+05:30`).getTime() : NaN;
@@ -25,7 +27,26 @@ function useCountdown(iso: string) {
 }
 
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-white/15 bg-white/[0.06] p-6 shadow-2xl backdrop-blur", className)}>{children}</div>;
+  return <div className={cx("rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] sm:p-7", className)}>{children}</div>;
+}
+
+/** Data of the most recent finished season, shown while the new season has no results yet. */
+interface PastSeason { config: PublicConfig; teams: Team[]; owners: Owner[]; players: PublicPlayer[] }
+
+function usePastSeason(config: PublicConfig | null): PastSeason | null {
+  const [data, setData] = useState<PastSeason | null>(null);
+  const year = config && !config.settings.winners.champion
+    ? config.seasons.map((x) => x.year).filter((y) => y < config.season).sort((a, b) => b - a)[0]
+    : undefined;
+  useEffect(() => {
+    if (!year) { setData(null); return; }
+    let alive = true;
+    Promise.all([api.config(year), api.teams(year), api.owners(year), api.players(year)])
+      .then(([c, t, o, p]) => alive && setData(c.settings.winners.champion ? { config: c, teams: t, owners: o, players: p } : null))
+      .catch(() => alive && setData(null));
+    return () => { alive = false; };
+  }, [year]);
+  return data;
 }
 
 function HeroPanel({ config, teams, owners, matches }: { config: PublicConfig; teams: Team[]; owners: Owner[]; matches: Match[] }) {
@@ -34,40 +55,32 @@ function HeroPanel({ config, teams, owners, matches }: { config: PublicConfig; t
   const live = matches.find((m) => m.status === "Live");
   const seasonQ = config.season === config.currentSeason ? undefined : config.season;
 
-  if (s.winners.champion) {
-    const t = s.winners.champion;
+  if (live) {
     return (
-      <Panel className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">Champions {config.season}</p>
-        <p className="font-kn text-sm text-gold-100/80">ವಿಜೇತರು</p>
-        <div className="relative mx-auto mt-5 w-fit">
-          <Trophy className="absolute -top-4 left-1/2 size-8 -translate-x-1/2 text-gold-400 drop-shadow" aria-hidden />
-          <div className="rounded-2xl bg-white p-3 pt-6 shadow-xl"><TeamLogo name={t} team={findTeam(teams, t)} owner={ownerForTeam(owners, t)} size={88} /></div>
-        </div>
-        <p className="font-display mt-4 text-2xl font-extrabold text-white">{t}</p>
-        {s.prizes[0]?.amount && <p className="mt-1 text-sm font-semibold text-gold-400">{s.prizes[0].amount}</p>}
-        <div className="mt-5 grid grid-cols-2 gap-2 text-left text-sm">
-          {s.winners.runner_up && <div className="rounded-lg bg-white/5 px-3 py-2"><p className="text-[11px] uppercase tracking-wider text-navy-100/70">Runners-up</p><p className="font-semibold text-white">{s.winners.runner_up}</p></div>}
-          {s.winners.third && <div className="rounded-lg bg-white/5 px-3 py-2"><p className="text-[11px] uppercase tracking-wider text-navy-100/70">Third place</p><p className="font-semibold text-white">{s.winners.third}</p></div>}
-        </div>
+      <Panel>
+        <p className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
+          <span className="size-2 animate-pulse rounded-full bg-white" aria-hidden /> Live now
+        </p>
+        <p className="mt-3 text-sm text-muted">Match {live.matchNumber} · {live.stageNameEn}</p>
+        {[[live.team1, live.team1Score, live.team1Overs], [live.team2, live.team2Score, live.team2Overs]].map(([n, sc, ov]) => (
+          <div key={n} className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-soft px-3 py-2.5">
+            <span className="flex min-w-0 items-center gap-3"><TeamLogo name={n!} team={findTeam(teams, n!)} owner={ownerForTeam(owners, n!)} size={36} /><span className="truncate font-semibold">{n}</span></span>
+            <span className="font-display text-xl font-extrabold tabular-nums">{sc || "—"}{ov && <span className="ml-1 text-xs font-medium text-subtle">{ov} ov</span>}</span>
+          </div>
+        ))}
+        <a href={href("matches", seasonQ)} className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-600 hover:underline">Full schedule <ArrowRight className="size-4" /></a>
       </Panel>
     );
   }
 
-  if (live) {
+  if (s.winners.champion) {
+    const t = s.winners.champion;
     return (
-      <Panel>
-        <p className="inline-flex items-center gap-2 rounded-full bg-danger px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
-          <span className="size-2 animate-pulse rounded-full bg-white" aria-hidden /> Live now
-        </p>
-        <p className="mt-3 text-sm text-navy-100">Match {live.matchNumber} · {live.stageNameEn}</p>
-        {[[live.team1, live.team1Score, live.team1Overs], [live.team2, live.team2Score, live.team2Overs]].map(([n, sc, ov]) => (
-          <div key={n} className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2.5">
-            <span className="flex min-w-0 items-center gap-3"><TeamLogo name={n!} team={findTeam(teams, n!)} owner={ownerForTeam(owners, n!)} size={36} /><span className="truncate font-semibold">{n}</span></span>
-            <span className="font-display text-xl font-extrabold tabular-nums">{sc || "—"}{ov && <span className="ml-1 text-xs font-medium text-navy-100">{ov} ov</span>}</span>
-          </div>
-        ))}
-        <a href={href("matches", seasonQ)} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gold-400 hover:underline">Full schedule <ArrowRight className="size-4" /></a>
+      <Panel className="text-center">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-sun-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold-700"><Trophy className="size-3.5" aria-hidden /> Champions {config.season}</p>
+        <div className="mt-5 flex justify-center"><TeamLogo name={t} team={findTeam(teams, t)} owner={ownerForTeam(owners, t)} size={112} /></div>
+        <p className="font-display mt-4 text-3xl font-extrabold text-ink">{t}</p>
+        {s.prizes[0]?.amount && <p className="mt-1 text-sm font-semibold text-muted">{s.prizes[0].amount}</p>}
       </Panel>
     );
   }
@@ -76,32 +89,65 @@ function HeroPanel({ config, teams, owners, matches }: { config: PublicConfig; t
     const parts = [["Days", countdown.days], ["Hours", countdown.hours], ["Mins", countdown.mins], ["Secs", countdown.secs]] as const;
     return (
       <Panel className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400">First ball in</p>
-        <p className="font-kn text-sm text-gold-100/80">ಪಂದ್ಯಾವಳಿ ಆರಂಭಕ್ಕೆ</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">First ball in</p>
+        <p className="font-kn text-sm text-subtle">ಪಂದ್ಯಾವಳಿ ಆರಂಭಕ್ಕೆ</p>
         <div className="mt-5 grid grid-cols-4 gap-2">
           {parts.map(([label, v]) => (
-            <div key={label} className="rounded-xl border border-gold-500/30 bg-navy-950/60 py-3">
-              <p className="font-display text-3xl font-extrabold tabular-nums text-white sm:text-4xl">{String(v).padStart(2, "0")}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-400">{label}</p>
+            <div key={label} className="rounded-2xl bg-soft py-4">
+              <p className="font-display text-3xl font-extrabold tabular-nums text-ink sm:text-4xl">{String(v).padStart(2, "0")}</p>
+              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-subtle">{label}</p>
             </div>
           ))}
         </div>
-        <p className="mt-5 text-sm text-navy-100">{formatDateRange(s)}{s.venue && ` · ${s.venue}`}</p>
+        <p className="mt-5 text-sm font-medium text-muted">{formatDateRange(s)}{s.venue && ` · ${s.venue}`}</p>
       </Panel>
     );
   }
 
   return (
     <Panel className="text-center">
-      <Trophy className="mx-auto size-14 text-gold-400" aria-hidden />
+      <Trophy className="mx-auto size-14 text-gold-500" aria-hidden />
       <p className="font-display mt-3 text-xl font-extrabold">{s.prize_pool ? `${s.prize_pool} prize pool` : "Season " + config.season}</p>
-      <p className="mt-1 text-sm text-navy-100">{formatDateRange(s)}</p>
+      <p className="mt-1 text-sm text-muted">{formatDateRange(s)}</p>
     </Panel>
   );
 }
 
+const linkCls = "inline-flex items-center gap-1 text-sm font-bold text-brand-600 hover:underline";
+
+function Podium({ settings, teams, owners }: { settings: PublicConfig["settings"]; teams: Team[]; owners: Owner[] }) {
+  const podium = [
+    { place: "Runners-up", kn: "ದ್ವಿತೀಯ", team: settings.winners.runner_up, prize: settings.prizes[1]?.amount, rank: 2 },
+    { place: "Champions", kn: "ಪ್ರಥಮ", team: settings.winners.champion, prize: settings.prizes[0]?.amount, rank: 1 },
+    { place: "Third place", kn: "ತೃತೀಯ", team: settings.winners.third, prize: settings.prizes[2]?.amount, rank: 3 },
+  ].filter((p) => p.team);
+  return (
+    <div className="grid items-end gap-4 md:grid-cols-3">
+      {podium.map((p) => {
+        const first = p.rank === 1;
+        return (
+          <div key={p.place} className={cx("relative rounded-3xl border bg-white px-5 text-center", first ? "order-first border-gold-400 pt-8 pb-9 shadow-[0_24px_50px_-28px_rgba(168,122,31,0.6)] md:order-none" : "border-line pt-6 pb-7")}>
+            <span className={cx("mx-auto flex size-11 items-center justify-center rounded-full", first ? "bg-sun-400 text-ink" : p.rank === 2 ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-700")}>
+              {first ? <Trophy className="size-5" aria-hidden /> : <Medal className="size-5" aria-hidden />}
+            </span>
+            <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-subtle">{p.place} <span className="font-kn normal-case tracking-normal">· {p.kn}</span></p>
+            <div className="mt-4 flex justify-center"><TeamLogo name={p.team} team={findTeam(teams, p.team)} owner={ownerForTeam(owners, p.team)} size={first ? 96 : 72} /></div>
+            <p className={cx("font-display mt-3 font-extrabold text-ink", first ? "text-2xl" : "text-lg")}>{p.team}</p>
+            {p.prize && <p className="mt-1 text-sm font-semibold text-muted">{p.prize}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Strip({ children }: { children: React.ReactNode }) {
+  return <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">{children}</div>;
+}
+
 export function HomePage() {
   const { config, players, teams, owners, matches } = useSiteData();
+  const past = usePastSeason(config);
   if (!config) return null;
   const s = config.settings;
   const isCurrent = config.season === config.currentSeason;
@@ -114,56 +160,50 @@ export function HomePage() {
   const recent = matches.filter((m) => m.status === "Completed").slice(-2).reverse();
   const spotlight = [...live, ...(live.length ? [] : upcoming), ...recent].slice(0, 4);
 
-  const podium = [
-    { place: "Runners-up", kn: "ದ್ವಿತೀಯ", team: s.winners.runner_up, prize: s.prizes[1]?.amount, rank: 2 },
-    { place: "Champions", kn: "ಪ್ರಥಮ", team: s.winners.champion, prize: s.prizes[0]?.amount, rank: 1 },
-    { place: "Third place", kn: "ತೃತೀಯ", team: s.winners.third, prize: s.prizes[2]?.amount, rank: 3 },
-  ].filter((p) => p.team);
-
-  const championTeam = s.winners.champion ? findTeam(teams, s.winners.champion) : undefined;
-  const championSquad = championTeam ? championTeam.roster.map((e) => playerForSlot(e, players)).filter((p): p is PublicPlayer => Boolean(p)) : [];
-  // Players with photos first, newest registrations last; skip the champions shown above.
+  // Champions: this season's if decided, otherwise last season's.
+  const champ = s.winners.champion
+    ? { year: config.season, settings: s, teams, owners, players, seasonQ }
+    : past ? { year: past.config.season, settings: past.config.settings, teams: past.teams, owners: past.owners, players: past.players, seasonQ: past.config.season } : null;
+  const championTeam = champ ? findTeam(champ.teams, champ.settings.winners.champion) : undefined;
+  const championSquad = champ && championTeam ? championTeam.roster.map((e) => playerForSlot(e, champ.players)).filter((p): p is PublicPlayer => Boolean(p)) : [];
   const shown = new Set(championSquad.slice(0, 5).map((p) => p.id));
-  const featured = players.filter((p) => p.photo_url && !shown.has(p.id)).slice(0, 6);
+  const featured = players.filter((p) => p.photo_url && !shown.has(p.id)).slice(0, 5);
 
-  const chip = "inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-sm text-navy-100";
+  const chip = "inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-ink";
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-20">
       {/* Hero */}
-      <section className="bleed bg-stadium relative -mt-8 overflow-hidden text-white">
-        <Trophy className="pointer-events-none absolute -right-16 -bottom-20 size-[420px] text-white/[0.03]" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-24 sm:px-6 lg:grid-cols-[1.4fr_1fr] lg:pt-16 lg:pb-28">
+      <section className="bleed bg-hero -mt-8 border-b border-line">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:py-20">
           <div>
-            <div className="flex items-center gap-5">
-              <Crest src={s.logo_url} size={104} className="hidden sm:inline-flex" />
-              <Crest src={s.logo_url} size={72} className="sm:hidden" />
+            <div className="flex items-center gap-4">
+              <Crest src={s.logo_url} size={72} />
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-400 sm:text-sm">{s.organiser_en} presents</p>
-                {s.edition_en && <p className="mt-2 inline-block rounded-md border border-gold-500/50 bg-gold-500/10 px-2.5 py-1 text-xs font-semibold text-gold-100">{s.edition_en}</p>}
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600 sm:text-sm">{s.organiser_en} presents</p>
+                {s.edition_en && <p className="mt-1.5 inline-block rounded-full bg-soft px-2.5 py-0.5 text-xs font-semibold text-muted">{s.edition_en}</p>}
               </div>
             </div>
-            <h1 className="mt-7">
-              <span className="font-kn text-gold-gradient block text-4xl leading-[1.25] font-black sm:text-6xl">{s.name_kn} {config.season}</span>
-              <span className="font-display mt-1 block text-xl font-extrabold uppercase tracking-[0.08em] text-white sm:text-3xl">{s.name_en} {config.season}</span>
+            <h1 className="mt-8">
+              <span className="font-kn block text-5xl leading-[1.2] font-black text-ink sm:text-7xl">{s.name_kn} <span className="text-brand-600">{config.season}</span></span>
+              <span className="font-display mt-2 block text-lg font-extrabold uppercase tracking-[0.12em] text-subtle sm:text-2xl">{s.name_en} {config.season}</span>
             </h1>
-            {s.tagline_kn && <p className="font-kn mt-3 text-sm text-gold-100/80 sm:text-base">✦ {s.tagline_kn}</p>}
-            <div className="mt-6 flex flex-wrap gap-2">
-              <span className={chip}><CalendarDays className="size-4 text-gold-400" aria-hidden />{formatDateRange(s)}</span>
-              {s.venue && <span className={chip}><MapPin className="size-4 text-gold-400" aria-hidden />{s.venue}</span>}
-              {s.format && <span className={chip}><Swords className="size-4 text-gold-400" aria-hidden />{s.format}</span>}
+            {s.tagline_kn && <p className="font-kn mt-4 text-base text-muted">{s.tagline_kn}</p>}
+            <div className="mt-7 flex flex-wrap gap-2">
+              <span className={chip}><CalendarDays className="size-4 text-brand-600" aria-hidden />{formatDateRange(s)}</span>
+              {s.venue && <span className={chip}><MapPin className="size-4 text-brand-600" aria-hidden />{s.venue}</span>}
+              {s.format && <span className={chip}><Swords className="size-4 text-brand-600" aria-hidden />{s.format}</span>}
             </div>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-3">
               {regOpen ? (
-                <a href={href("register")} className="bg-gold-gradient inline-flex h-12 items-center gap-2 rounded-lg px-6 text-sm font-extrabold uppercase tracking-wide text-navy-950 shadow-lg hover:brightness-105">
+                <a href={href("register")} className="inline-flex h-13 items-center gap-2 rounded-full bg-brand-600 px-7 text-sm font-extrabold uppercase tracking-wide text-white shadow-[0_12px_24px_-10px_rgba(208,17,43,0.7)] hover:bg-brand-700">
                   Register as a player <ArrowRight className="size-4" />
                 </a>
+              ) : isCurrent ? (
+                <span className="inline-flex h-13 items-center gap-2 rounded-full bg-sun-100 px-6 text-sm font-bold text-ink">Registration opens soon</span>
               ) : null}
-              <a href={href("matches", seasonQ)} className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/30 px-6 text-sm font-bold uppercase tracking-wide text-white hover:bg-white/10">
+              <a href={href("matches", seasonQ)} className="inline-flex h-13 items-center gap-2 rounded-full border border-line bg-white px-6 text-sm font-bold uppercase tracking-wide text-ink hover:border-ink/30">
                 Fixtures & results
-              </a>
-              <a href={href("teams", seasonQ)} className="inline-flex h-12 items-center gap-2 rounded-lg px-4 text-sm font-bold uppercase tracking-wide text-gold-400 hover:text-gold-100">
-                Teams <ArrowRight className="size-4" />
               </a>
             </div>
           </div>
@@ -172,7 +212,7 @@ export function HomePage() {
       </section>
 
       {/* Key figures */}
-      <section className="relative z-10 -mt-[104px] grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={<Users />} label="Players" kn="ಆಟಗಾರರು" value={`${players.length}${isCurrent && regOpen ? ` / ${s.max_players}` : ""}`} />
         <Stat icon={<Shield />} label="Teams" kn="ತಂಡಗಳು" value={teams.length || s.team_count} />
         <Stat icon={<Wallet />} label="Prize pool" kn="ಬಹುಮಾನ ಮೊತ್ತ" value={s.prize_pool || "—"} />
@@ -180,80 +220,59 @@ export function HomePage() {
       </section>
 
       {regOpen && (
-        <section className="bg-gold-gradient relative overflow-hidden rounded-2xl px-6 py-7 text-navy-950 shadow-card sm:px-8">
-          <Trophy className="pointer-events-none absolute -right-6 -top-6 size-40 text-navy-950/10" aria-hidden />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="relative overflow-hidden rounded-3xl bg-brand-600 px-6 py-9 text-white sm:px-10">
+          <Trophy className="pointer-events-none absolute -right-6 -bottom-8 size-48 text-white/10" aria-hidden />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em]">Registration open · ನೋಂದಣಿ ಆರಂಭ</p>
-              <p className="font-display mt-1 text-2xl font-extrabold">Play in the {s.name_en} {config.season}</p>
-              <p className="mt-1 text-sm font-medium text-navy-900/80">Entry fee {rupees(config.payment.fee)} · {slotsLeft} of {s.max_players} places left · Pay online and get your player number</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Registration open · ನೋಂದಣಿ ಆರಂಭ</p>
+              <p className="font-display mt-1 text-3xl font-extrabold">Play in the {s.name_en} {config.season}</p>
+              <p className="mt-2 text-sm text-white/85">Entry fee {rupees(config.payment.fee)} · {slotsLeft} of {s.max_players} places left · Pay online and get your player number</p>
             </div>
-            <a href={href("register")} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-navy-900 px-6 text-sm font-bold uppercase tracking-wide text-white hover:bg-navy-800">
+            <a href={href("register")} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-extrabold uppercase tracking-wide text-brand-700 hover:bg-brand-50">
               Register now <ArrowRight className="size-4" />
             </a>
           </div>
         </section>
       )}
 
-      {/* Podium */}
-      {podium.length > 0 && (
+      {/* Results (this season, or last season while the new one is being set up) */}
+      {champ && (
         <section>
-          <SectionTitle kn="ಪಂದ್ಯಾವಳಿ ಫಲಿತಾಂಶ">Tournament results</SectionTitle>
-          <div className="grid items-end gap-4 md:grid-cols-3">
-            {podium.map((p) => {
-              const first = p.rank === 1;
-              return (
-                <div key={p.place} className={cx("shadow-card relative overflow-hidden rounded-2xl text-center", first ? "bg-stadium order-first border-2 border-gold-500 text-white md:order-none" : "border border-line bg-white")}>
-                  <div className={cx("px-5 pt-6", first ? "pb-8" : "pb-6")}>
-                    <span className={cx("mx-auto flex size-10 items-center justify-center rounded-full font-display text-lg font-black", first ? "bg-gold-gradient text-navy-950" : p.rank === 2 ? "bg-slate-200 text-slate-700" : "bg-amber-100 text-amber-800")}>
-                      {first ? <Trophy className="size-5" aria-hidden /> : <Medal className="size-5" aria-hidden />}
-                    </span>
-                    <p className={cx("mt-3 text-xs font-bold uppercase tracking-[0.2em]", first ? "text-gold-400" : "text-gold-700")}>{p.place}</p>
-                    <p className={cx("font-kn text-xs", first ? "text-gold-100/70" : "text-subtle")}>{p.kn}</p>
-                    <div className="mt-4 flex justify-center"><TeamLogo name={p.team} team={findTeam(teams, p.team)} owner={ownerForTeam(owners, p.team)} size={first ? 84 : 64} /></div>
-                    <p className={cx("font-display mt-3 font-extrabold", first ? "text-2xl" : "text-lg text-navy-900")}>{p.team}</p>
-                    {p.prize && <p className={cx("mt-1 text-sm font-semibold", first ? "text-gold-400" : "text-muted")}>{p.prize}</p>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Champions squad */}
-      {championTeam && championSquad.length > 0 && (
-        <section>
-          <SectionTitle kn="ವಿಜೇತ ತಂಡ" action={<a href={href(`teams/${encodeURIComponent(championTeam.name)}`, seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">Full squad <ArrowRight className="size-4" /></a>}>
-            {isCurrent ? "Champions squad" : `${config.season} champions squad`} · {championTeam.name}
+          <SectionTitle kn="ಪಂದ್ಯಾವಳಿ ಫಲಿತಾಂಶ" action={champ.year !== config.season ? <a href={href("matches", champ.seasonQ)} className={linkCls}>{champ.year} results <ArrowRight className="size-4" /></a> : undefined}>
+            {champ.year !== config.season ? `Last season · ${champ.year} winners` : "Tournament results"}
           </SectionTitle>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
-            {championSquad.slice(0, 5).map((p) => (
-              <div key={p.id} className="w-40 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={championTeam} /></div>
-            ))}
-          </div>
+          <Podium settings={champ.settings} teams={champ.teams} owners={champ.owners} />
         </section>
       )}
 
-      {/* Players */}
-      {players.length > 0 && (
+      {champ && championTeam && championSquad.length > 0 && (
         <section>
-          <SectionTitle kn="ಆಟಗಾರರು" action={<a href={href("players", seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">All {players.length} players <ArrowRight className="size-4" /></a>}>
+          <SectionTitle kn="ವಿಜೇತ ತಂಡ" action={<a href={href(`teams/${encodeURIComponent(championTeam.name)}`, champ.seasonQ)} className={linkCls}>Full squad <ArrowRight className="size-4" /></a>}>
+            {champ.year} champions · {championTeam.name}
+          </SectionTitle>
+          <Strip>
+            {championSquad.slice(0, 5).map((p) => <div key={p.id} className="w-40 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={championTeam} /></div>)}
+          </Strip>
+        </section>
+      )}
+
+      {featured.length > 0 && (
+        <section>
+          <SectionTitle kn="ಆಟಗಾರರು" action={<a href={href("players", seasonQ)} className={linkCls}>All {players.length} players <ArrowRight className="size-4" /></a>}>
             {regOpen ? "Registered players" : "The players"}
           </SectionTitle>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+          <Strip>
             {featured.map((p) => {
               const t = teams.find((x) => x.roster.some((e) => playerForSlot(e, [p])));
-              return <div key={p.id} className="w-36 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={t} /></div>;
+              return <div key={p.id} className="w-40 shrink-0 snap-start sm:w-auto"><PlayerCard player={p} team={t} /></div>;
             })}
-          </div>
+          </Strip>
         </section>
       )}
 
-      {/* Matches */}
       {spotlight.length > 0 && (
         <section>
-          <SectionTitle kn={live.length ? "ನೇರ ಪ್ರಸಾರ" : "ಪಂದ್ಯಗಳು"} action={<a href={href("matches", seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">All matches <ArrowRight className="size-4" /></a>}>
+          <SectionTitle kn={live.length ? "ನೇರ ಪ್ರಸಾರ" : "ಪಂದ್ಯಗಳು"} action={<a href={href("matches", seasonQ)} className={linkCls}>All matches <ArrowRight className="size-4" /></a>}>
             {live.length ? "Live now" : upcoming.length ? "Fixtures & results" : "Latest results"}
           </SectionTitle>
           <div className="grid gap-4 md:grid-cols-2">
@@ -262,46 +281,28 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Teams */}
       {teams.length > 0 && (
         <section>
-          <SectionTitle kn="ಫ್ರಾಂಚೈಸ್ ತಂಡಗಳು" action={<a href={href("teams", seasonQ)} className="inline-flex items-center gap-1 text-sm font-bold text-navy-800 hover:underline">All teams <ArrowRight className="size-4" /></a>}>
+          <SectionTitle kn="ಫ್ರಾಂಚೈಸ್ ತಂಡಗಳು" action={<a href={href("teams", seasonQ)} className={linkCls}>All teams <ArrowRight className="size-4" /></a>}>
             The teams
           </SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {teams.map((t) => {
-              const owner = ownerForTeam(owners, t.name);
-              const { bg, fg } = teamColors(t, t.name);
-              const filled = t.roster.filter((e) => playerForSlot(e, players)).length;
-              return (
-                <a key={t.name} href={href(`teams/${encodeURIComponent(t.name)}`, seasonQ)}
-                  className="group shadow-card relative flex flex-col items-center overflow-hidden rounded-xl px-3 pt-5 pb-4 text-center transition-transform hover:-translate-y-0.5"
-                  style={{ background: `linear-gradient(160deg, ${bg} 0%, ${bg} 55%, rgba(0,0,0,0.85) 160%)`, color: fg }}>
-                  <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_12px)]" aria-hidden />
-                  <span className="relative rounded-xl bg-white/95 p-1.5 shadow-md"><TeamLogo name={t.name} team={t} owner={owner} size={56} /></span>
-                  <span className="font-display relative mt-3 line-clamp-2 text-sm font-extrabold uppercase leading-tight tracking-wide sm:text-base">{t.name}</span>
-                  <span className="relative mt-1 text-xs opacity-80">{owner ? owner.name : `${filled} players`}</span>
-                </a>
-              );
-            })}
-          </div>
+          <TeamGrid teams={teams} owners={owners} players={players} seasonQ={seasonQ} />
         </section>
       )}
 
-      {/* Prizes + coverage */}
       {(s.prizes.length > 0 || s.streams.some((x) => x.url) || s.scoring_url) && (
-        <section className="bleed bg-stadium text-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.3fr_1fr]">
+        <section className="bleed bg-soft">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.3fr_1fr]">
             {s.prizes.length > 0 && (
               <div>
-                <SectionTitle light kn="ಬಹುಮಾನಗಳು">Prize money</SectionTitle>
-                {s.prize_pool && <p className="-mt-2 mb-5 text-sm text-navy-100">Total prize pool <span className="font-display text-lg font-extrabold text-gold-400">{s.prize_pool}</span></p>}
+                <SectionTitle kn="ಬಹುಮಾನಗಳು">Prize money</SectionTitle>
+                {s.prize_pool && <p className="-mt-3 mb-5 text-sm text-muted">Total prize pool <span className="font-display text-lg font-extrabold text-ink">{s.prize_pool}</span></p>}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {s.prizes.map((p, i) => (
-                    <div key={p.label} className={cx("rounded-xl border p-4", i === 0 ? "border-gold-500 bg-gold-500/10" : "border-white/15 bg-white/[0.04]")}>
-                      {i === 0 ? <Trophy className="size-6 text-gold-400" aria-hidden /> : <Medal className="size-6 text-gold-400/80" aria-hidden />}
-                      <p className="mt-3 text-xs font-bold uppercase tracking-wider text-navy-100">{p.label}</p>
-                      <p className="font-display mt-1 text-lg font-extrabold text-white">{p.amount}</p>
+                    <div key={p.label} className={cx("rounded-2xl border bg-white p-5", i === 0 ? "border-gold-400" : "border-line")}>
+                      {i === 0 ? <Trophy className="size-6 text-gold-500" aria-hidden /> : <Medal className="size-6 text-subtle" aria-hidden />}
+                      <p className="mt-3 text-xs font-bold uppercase tracking-wider text-subtle">{p.label}</p>
+                      <p className="font-display mt-1 text-lg font-extrabold text-ink">{p.amount}</p>
                     </div>
                   ))}
                 </div>
@@ -309,18 +310,18 @@ export function HomePage() {
             )}
             {(s.streams.some((x) => x.url) || s.scoring_url) && (
               <div>
-                <SectionTitle light kn="ನೇರ ಪ್ರಸಾರ">Watch & follow</SectionTitle>
+                <SectionTitle kn="ನೇರ ಪ್ರಸಾರ">Watch & follow</SectionTitle>
                 <div className="space-y-2">
                   {s.streams.filter((x) => x.url).map((x) => (
-                    <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm hover:border-gold-500/60 hover:bg-white/[0.08]">
-                      <span className="inline-flex items-center gap-3 font-semibold"><span className="rounded-md bg-red-600 p-1.5"><PlayCircle className="size-4 text-white" aria-hidden /></span>{x.label}</span>
-                      <span className="text-xs text-navy-100/80">{s.stream_partner || "YouTube"}</span>
+                    <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 text-sm hover:border-brand-600">
+                      <span className="inline-flex items-center gap-3 font-semibold"><span className="rounded-lg bg-brand-600 p-1.5"><PlayCircle className="size-4 text-white" aria-hidden /></span>{x.label}</span>
+                      <span className="text-xs text-subtle">{s.stream_partner || "YouTube"}</span>
                     </a>
                   ))}
                   {s.scoring_url && (
-                    <a href={s.scoring_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm hover:border-gold-500/60 hover:bg-white/[0.08]">
-                      <span className="inline-flex items-center gap-3 font-semibold"><span className="rounded-md bg-gold-500 p-1.5"><BarChart3 className="size-4 text-navy-950" aria-hidden /></span>Ball-by-ball scorecards</span>
-                      <span className="text-xs text-navy-100/80">{s.scoring_partner}</span>
+                    <a href={s.scoring_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 text-sm hover:border-brand-600">
+                      <span className="inline-flex items-center gap-3 font-semibold"><span className="rounded-lg bg-ink p-1.5"><BarChart3 className="size-4 text-white" aria-hidden /></span>Ball-by-ball scorecards</span>
+                      <span className="text-xs text-subtle">{s.scoring_partner}</span>
                     </a>
                   )}
                 </div>

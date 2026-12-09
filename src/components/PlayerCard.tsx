@@ -22,9 +22,8 @@ export function PlayerCard({ player, team, teamName, slot }: { player?: PublicPl
 
   const photo = player.photo_url && !broken ? player.photo_url : null;
   return (
-    <article className="group shadow-card relative overflow-hidden rounded-2xl bg-white transition-transform hover:-translate-y-1">
-      <div className="relative aspect-[4/5] overflow-hidden" style={{ background: `linear-gradient(160deg, ${bg}, #071226)` }}>
-        <span className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.05)_0_2px,transparent_2px_12px)]" aria-hidden />
+    <article className="group relative overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-1 hover:shadow-[0_18px_40px_-24px_rgba(15,23,42,0.5)]">
+      <div className="relative aspect-[4/5] overflow-hidden" style={{ background: bg }}>
         {/* Initials show straight away; the photo fades in over them once it has loaded. */}
         <span className={cx("font-display absolute inset-0 flex items-center justify-center pb-10 text-5xl font-black transition-opacity", photo && loaded ? "opacity-0" : "opacity-90")} style={{ color: fg }} aria-hidden>
           {initials(player.name, 2)}
@@ -35,17 +34,17 @@ export function PlayerCard({ player, team, teamName, slot }: { player?: PublicPl
             onLoad={() => setLoaded(true)} onError={() => setBroken(true)}
             className={cx("relative size-full object-cover object-top transition duration-500 group-hover:scale-105", loaded ? "opacity-100" : "opacity-0")} />
         )}
-        <span className="bg-gold-gradient font-display absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-sm font-black text-navy-950 shadow">
+        <span className="font-display absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-sm font-black text-ink shadow-sm">
           #{player.player_code}
         </span>
         {player.role && (
-          <span className="absolute right-2.5 top-2.5 rounded-md bg-navy-950/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-ink/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
             {player.role === "Wicket Keeper" ? "WK" : player.role}
           </span>
         )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950 via-navy-950/80 to-transparent px-3 pb-2.5 pt-10">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/75 to-transparent px-3 pb-2.5 pt-10">
           <p className="font-display line-clamp-2 text-base font-extrabold leading-tight text-white">{player.name}</p>
-          <p className="truncate text-xs text-navy-100">{player.village}</p>
+          <p className="truncate text-xs text-white/75">{player.village}</p>
         </div>
       </div>
       {teamName && (
