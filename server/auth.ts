@@ -17,8 +17,9 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function checkPassword(provided: unknown, adminPass: string | undefined): boolean {
-  if (!adminPass || typeof provided !== "string" || provided.length === 0) return false;
-  return safeEqual(provided, adminPass);
+  // Ignore spaces around the password (phone keyboards and copy-paste often add them).
+  if (!adminPass || typeof provided !== "string" || provided.trim().length === 0) return false;
+  return safeEqual(provided.trim(), adminPass.trim());
 }
 
 export function issueToken(adminPass: string, now = Date.now()): { token: string; expiresAt: number } {

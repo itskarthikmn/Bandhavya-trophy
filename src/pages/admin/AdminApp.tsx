@@ -30,7 +30,7 @@ function Login({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const { token } = await adminApi.login(password);
+      const { token } = await adminApi.login(password.trim());
       adminSession.set(token);
       onDone();
     } catch (err: any) {
