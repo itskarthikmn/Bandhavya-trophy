@@ -1,5 +1,5 @@
--- Supabase SQL Schema for MCC Bandhavya Trophy 2026
--- Paste this schema into your Supabase SQL Editor to provision the required tables.
+-- 000: Base tables (the original 2026 schema). For a NEW Supabase project run
+-- 000, 001 and 002 in order in the SQL Editor. Existing projects: start at 001.
 
 -- 1. PLAYERS TABLE
 CREATE TABLE IF NOT EXISTS players (

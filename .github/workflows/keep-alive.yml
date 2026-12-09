@@ -1,0 +1,28 @@
+# Supabase pauses free-plan projects after about a week without activity.
+# This pings the site's health check twice a week, which reads the database
+# and keeps the project awake. Set the repository variable APP_URL
+# (Settings → Secrets and variables → Actions → Variables), for example
+# https://bandhavya-trophy-2026.vercel.app
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 * * 1,4" # Monday and Thursday, 08:47 IST
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping health check
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "Set the APP_URL repository variable first." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 30 "${APP_URL%/}/api/health"
