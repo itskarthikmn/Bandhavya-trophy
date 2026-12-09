@@ -44,7 +44,7 @@ export function AdminDataProvider({ children, onSignedOut }: { children: ReactNo
       const cfg = await api.config(season || undefined);
       const y = cfg.season;
       const [st, pl, ow, te, ma] = await Promise.all([
-        adminApi.status(), adminApi.players(y), api.owners(y), api.teams(y), api.matches(y),
+        adminApi.status(), adminApi.players(y), adminApi.owners(y), api.teams(y), api.matches(y),
       ]);
       setConfig(cfg); setStatus(st); setPlayers(pl); setOwners(ow); setTeams(te); setMatches(ma);
       if (!season) setSeason(y);
