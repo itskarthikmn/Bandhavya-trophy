@@ -5,14 +5,16 @@ import type {
   RegistrationResult, Team, TournamentSettings,
 } from "../shared/types.js";
 import { JERSEY_SIZES, PLAYER_ROLES } from "../shared/types.js";
+import { CONTACT_DEFAULTS } from "../shared/contact.js";
 import { SETTINGS_2026 } from "../shared/season2026.js";
 import { checkPassword, issueToken, LoginLimiter, verifyToken } from "./auth.js";
 import {
-  closedReason, createRazorpayOrder, razorpayReady, readRazorpayEnv, resolvePaymentMode,
+  closedReason, createRazorpayOrder, PAYMENT_HOLD_MS, razorpayReady, readRazorpayEnv, resolvePaymentMode,
   verifyCheckoutSignature, verifyWebhookSignature,
 } from "./payments.js";
 import { ConflictError, createStore, type SeasonRow, type Store } from "./store.js";
-import { validateRegistration } from "./validation.js";
+import { EMAIL_RE, validateRegistration } from "./validation.js";
+import { isEmailConfigured, sendRegistrationEmail } from "./email.js";
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -58,7 +60,9 @@ export function nextSeasonSettings(prev: TournamentSettings, year: number): Tour
   };
 }
 
-function cleanSettings(input: any, base: TournamentSettings): TournamentSettings {
+function cleanSettings(input: any, current: TournamentSettings): TournamentSettings {
+  // Older seasons have no contact fields yet; start them from the defaults so they can be saved.
+  const base: TournamentSettings = { ...CONTACT_DEFAULTS, ...current };
   const out: any = { ...base };
   for (const key of Object.keys(base) as (keyof TournamentSettings)[]) {
     if (!(key in (input || {}))) continue;
@@ -124,12 +128,21 @@ function cleanTeam(body: any, season: number): Team {
 export function createApp(store: Store = createStore()) {
   const app = express();
   const limiter = new LoginLimiter();
+  // Each registration creates a payment order and holds a place for 15 minutes, so one device
+  // can't start more than a handful in a row (a family registering together is fine).
+  const registerLimiter = new LoginLimiter(12, 15 * 60_000);
   const cache = new TtlCache(Number(process.env.CACHE_SECONDS || 10) * 1000);
 
   // Keep the raw body for Razorpay webhook signatures. 3 MB keeps us under
   // Vercel's 4.5 MB request limit (photos are compressed in the browser).
   app.use(express.json({ limit: "3mb", verify: (req: any, _res, buf) => { req.rawBody = buf; } }));
   app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Frame-Options", "DENY");
+    next();
+  });
 
   // ---- seasons & settings -------------------------------------------------
 
@@ -179,7 +192,10 @@ export function createApp(store: Store = createStore()) {
   // ---- payments: shared "mark as paid" with a unique, sequential player code --
 
   async function assignCodeAndMarkPaid(player: Player, extra: Partial<Player>): Promise<Player> {
-    for (let attempt = 0; attempt < 6; attempt++) {
+    // Several payments can land at once; the database's unique (season, code) index makes the
+    // loser retry with the next number. A short random pause spreads the retries out.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 40 + Math.random() * 160 * attempt));
       const all = await store.listPlayers(player.season);
       const max = all
         .filter((p) => p.payment_status === "paid")
@@ -190,7 +206,13 @@ export function createApp(store: Store = createStore()) {
           payment_status: "paid", player_code: code, paid_at: new Date().toISOString(), ...extra,
         });
         cache.clear();
-        if (updated) return updated;
+        if (updated) {
+          // Only the call that actually confirmed the player sends the email, so the browser
+          // confirmation and the webhook can't both send one.
+          const settings = (await seasons()).find((r) => r.year === updated.season)?.settings;
+          if (settings) sendRegistrationEmail(updated, settings);
+          return updated;
+        }
         return (await store.getPlayer(player.id))!; // already paid (verify + webhook both arrived)
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e;
@@ -203,7 +225,9 @@ export function createApp(store: Store = createStore()) {
 
   app.get("/api/health", route(async (_req, res) => {
     const db = await store.ping();
-    res.status(db.ok ? 200 : 503).json({ status: db.ok ? "ok" : "degraded", backend: store.kind, database: db.message });
+    // Never echo the upstream error (it can be a whole HTML error page); the detail is logged.
+    if (!db.ok) console.error("[health] database:", db.message.slice(0, 300));
+    res.status(db.ok ? 200 : 503).json({ status: db.ok ? "ok" : "degraded", backend: store.kind, database: db.ok ? db.message : "Unavailable" });
   }));
 
   app.get("/api/config", route(async (req, res) => {
@@ -260,6 +284,9 @@ export function createApp(store: Store = createStore()) {
   }));
 
   app.post("/api/register", route(async (req, res) => {
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
+    if (!registerLimiter.allowed(ip)) throw new HttpError(429, "Too many registrations from this device. Please try again in 15 minutes.");
+    registerLimiter.fail(ip);
     const season = await currentSeason();
     const s = season.settings;
     const env = readRazorpayEnv();
@@ -289,23 +316,45 @@ export function createApp(store: Store = createStore()) {
     // An unfinished online payment can be retried: reuse that registration.
     const retry = existing.find((p) => p.payment_status === "pending_payment") || null;
 
+    // Payments started in the last HOLD_MS hold a place, so a rush for the last few places
+    // can't take more money than there are places. Checkout closes after the same time.
+    const now = Date.now();
+    const paidCount = all.filter((p) => p.payment_status === "paid").length;
+    const held = all.filter((p) => p.payment_status === "pending_payment" && p.id !== retry?.id
+      && now - Date.parse(p.created_at) < PAYMENT_HOLD_MS).length;
+    if (paidCount + held >= s.max_players) {
+      throw new HttpError(409, "The last places are being paid for by other players right now. If any payment isn't completed, its place is released within 15 minutes, so please try again then.");
+    }
+
     const photoUrl = await store.uploadImage(input.photo, `p${season.year}`);
     const base = {
       season: season.year, name: input.name, age: input.age, village: input.village, phone: input.phone,
-      aadhaar: input.aadhaar, jersey_size: input.jersey_size, role: input.role, photo_url: photoUrl,
+      aadhaar: input.aadhaar, email: input.email, jersey_size: input.jersey_size, role: input.role, photo_url: photoUrl,
       player_code: null, paid_at: null,
     };
 
     const receipt = `bt${season.year}_${crypto.randomBytes(5).toString("hex")}`;
     const order = await createRazorpayOrder(env, s.entry_fee, receipt, {
       season: String(season.year), name: input.name, phone: input.phone,
+    }).catch((err) => {
+      // Razorpay down, slow or misconfigured keys: nothing was charged and no row was saved.
+      console.error("[razorpay] order not created", err?.message);
+      throw new HttpError(502, "Online payment couldn't start just now. Nothing was charged. Please try again in a minute.");
     });
     const fields = {
       ...base, payment_status: "pending_payment" as const, razorpay_order_id: order.id,
       razorpay_payment_id: null, payment_method: "razorpay" as const, amount_paid: null,
     };
     if (retry) await store.updatePlayer(retry.id, fields);
-    else await store.insertPlayer(fields);
+    else {
+      try {
+        await store.insertPlayer(fields);
+      } catch (e) {
+        // The same phone/Aadhaar submitted twice at the same moment.
+        if (e instanceof ConflictError) throw new HttpError(409, "This phone number or Aadhaar is already being registered. Wait a minute, then check your status or try again.");
+        throw e;
+      }
+    }
     const result: RegistrationResult = {
       mode: "razorpay", reference: order.id, orderId: order.id, keyId: env.keyId!, amount: order.amount,
       currency: "INR", name: `${s.name_en} ${season.year}`, description: "Player registration fee",
@@ -386,6 +435,7 @@ export function createApp(store: Store = createStore()) {
       database,
       schemaVersion,
       razorpay: { keys: razorpayReady(env), webhook: Boolean(env.webhookSecret) },
+      email: { configured: isEmailConfigured(), column: await store.hasEmailColumn().catch(() => false) },
       paymentMode: resolvePaymentMode(season.settings, env),
       counts: {
         paid: paid.length,
@@ -418,6 +468,8 @@ export function createApp(store: Store = createStore()) {
     const aadhaar = String(b.aadhaar || "").replace(/\D/g, "");
     if (phone && phone.length !== 10) throw new HttpError(400, "Phone must be 10 digits.");
     if (aadhaar && aadhaar.length !== 12) throw new HttpError(400, "Aadhaar must be 12 digits.");
+    const email = String(b.email || "").trim().toLowerCase().slice(0, 120);
+    if (email && !EMAIL_RE.test(email)) throw new HttpError(400, "Email address is not valid.");
     if (phone || aadhaar) {
       const dup = await store.findActiveByIdentity(season.year, phone || "-", aadhaar || "-");
       if (dup.length) throw new HttpError(409, `Already registered: ${dup[0].name}.`);
@@ -425,7 +477,7 @@ export function createApp(store: Store = createStore()) {
     const photo = typeof b.photo === "string" && b.photo ? await store.uploadImage(b.photo, `p${season.year}`) : "";
     const inserted = await store.insertPlayer({
       season: season.year, player_code: null, name, age: Number(b.age) || 18,
-      village: String(b.village || "").trim().slice(0, 80), phone, aadhaar,
+      village: String(b.village || "").trim().slice(0, 80), phone, aadhaar, email: email || null,
       jersey_size: (JERSEY_SIZES as readonly string[]).includes(b.jersey_size) ? b.jersey_size : "M",
       role: (PLAYER_ROLES as readonly string[]).includes(b.role) ? b.role : "Allrounder",
       photo_url: photo, payment_status: "awaiting_approval",
@@ -451,6 +503,19 @@ export function createApp(store: Store = createStore()) {
     res.json(p);
   }));
 
+  // Send the confirmation email again (for example after correcting the address).
+  admin.post("/players/:id/email", route(async (req, res) => {
+    const p = await store.getPlayer(Number(req.params.id));
+    if (!p) throw new HttpError(404, "Player not found.");
+    if (p.payment_status !== "paid" || !p.player_code) throw new HttpError(400, "Only confirmed players get the email.");
+    if (!p.email) throw new HttpError(400, "This player has no email address. Add one first.");
+    if (!isEmailConfigured()) throw new HttpError(503, "Email is not set up: add GMAIL_USER and GMAIL_APP_PASSWORD.");
+    const settings = (await seasons()).find((r) => r.year === p.season)?.settings;
+    if (!settings) throw new HttpError(404, "Season not found.");
+    sendRegistrationEmail(p, settings);
+    res.json({ ok: true });
+  }));
+
   admin.put("/players/:id", route(async (req, res) => {
     const id = Number(req.params.id);
     const current = await store.getPlayer(id);
@@ -471,6 +536,11 @@ export function createApp(store: Store = createStore()) {
       const aadhaar = b.aadhaar.replace(/\D/g, "");
       if (aadhaar && aadhaar.length !== 12) throw new HttpError(400, "Aadhaar must be 12 digits.");
       patch.aadhaar = aadhaar;
+    }
+    if (typeof b.email === "string") {
+      const email = b.email.trim().toLowerCase().slice(0, 120);
+      if (email && !EMAIL_RE.test(email)) throw new HttpError(400, "Email address is not valid.");
+      patch.email = email || null;
     }
     if (typeof b.player_code === "string" && current.payment_status === "paid") {
       const code = b.player_code.replace(/\D/g, "");
@@ -627,11 +697,16 @@ export function createApp(store: Store = createStore()) {
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   // Errors: readable message for the page, details only in server logs.
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     if (err?.type === "entity.too.large") return res.status(413).json({ error: "Upload is too large. Please use a smaller photo." });
+    if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "The request could not be read. Please try again." });
     console.error("Unhandled API error:", err);
-    res.status(500).json({ error: err?.message ? `Server error: ${err.message}` : "Server error" });
+    // Organisers get the technical detail to act on; the public gets a plain message.
+    const isAdmin = req.originalUrl.startsWith("/api/admin");
+    res.status(500).json({
+      error: isAdmin && err?.message ? `Server error: ${err.message}` : "Something went wrong on our side. Please try again in a few minutes.",
+    });
   });
 
   return app;

@@ -38,14 +38,14 @@ export function MatchesPage() {
       ) : (
         <>
           {days.length > 1 && (
-            <div role="tablist" aria-label="Tournament day" className="mb-6 inline-flex rounded-lg border border-line bg-white p-1">
+            <div role="tablist" aria-label="Tournament day" className="shadow-print-sm mb-8 inline-flex rounded-xl border-2 border-ink bg-[#fffdf8] p-1">
               {days.map((d) => (
                 <button
                   key={d}
                   role="tab"
                   aria-selected={d === day}
                   onClick={() => setPicked(d)}
-                  className={cx("rounded-md px-4 py-1.5 text-sm font-semibold transition-colors", d === day ? "bg-ink text-white" : "text-muted hover:text-ink")}
+                  className={cx("rounded-lg px-4 py-1.5 text-sm font-extrabold uppercase tracking-wide transition-colors", d === day ? "bg-ink text-sun-400" : "text-ink hover:bg-sun-200")}
                 >
                   {dayLabel(d)}
                   <span className="ml-1.5 text-xs font-normal opacity-75">{matches.find((m) => m.day === d)?.date}</span>
@@ -54,12 +54,13 @@ export function MatchesPage() {
             </div>
           )}
 
-          <div className="space-y-8">
+          <div className="space-y-10">
             {groups.map((g, i) => (
               <section key={`${g.stage}-${i}`}>
-                <h2 className="mb-3 flex items-baseline gap-2 text-base font-semibold text-ink">
-                  {g.stage}
-                  {g.kn && <span className="font-kn text-sm font-medium text-brand-600">{g.kn}</span>}
+                <h2 className="mb-4 flex flex-wrap items-baseline gap-x-3">
+                  <span className="font-poster text-2xl uppercase text-ink sm:text-3xl">{g.stage}</span>
+                  {g.kn && <span className="font-kn text-sm font-bold text-brand-600">{g.kn}</span>}
+                  <span className="seam seam-ink ml-1 hidden h-3.5 flex-1 opacity-20 sm:block" aria-hidden />
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   {g.items.map((m) => <MatchCard key={m.matchNumber} match={m} teams={teams} owners={owners} />)}

@@ -9,6 +9,8 @@ import { issueToken, verifyToken } from "../server/auth.js";
 import { closedReason, verifyCheckoutSignature, verifyWebhookSignature, resolvePaymentMode } from "../server/payments.js";
 import { validateRegistration } from "../server/validation.js";
 import { SETTINGS_2026 } from "../shared/season2026.js";
+import { isValidAadhaar, withAadhaarCheckDigit } from "../shared/aadhaar.js";
+import { captureEmailsForTests, type Mail } from "../server/email.js";
 
 const PHOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
@@ -52,7 +54,7 @@ describe("admin tokens", () => {
 });
 
 describe("registration validation", () => {
-  const good = { name: "Ravi Kumar", village: "Managondanahalli", age: 22, phone: "9876543210", aadhaar: "123456789012", jersey_size: "L", role: "Batsman", photo: PHOTO };
+  const good = { name: "Ravi Kumar", village: "Managondanahalli", age: 22, phone: "9876543210", aadhaar: withAadhaarCheckDigit("23412341234"), email: "Ravi@Example.com", jersey_size: "L", role: "Batsman", photo: PHOTO };
 
   test("accepts a valid form and normalises +91 phone numbers", () => {
     const r = validateRegistration({ ...good, phone: "+91 98765 43210" });
@@ -65,6 +67,17 @@ describe("registration validation", () => {
       assert.equal(validateRegistration({ ...good, phone }).ok, false, phone);
     }
     assert.equal(validateRegistration({ ...good, aadhaar: "12345678901" }).ok, false);
+  });
+
+  test("Aadhaar check digit catches typos; email is required and lowercased", () => {
+    assert.equal(isValidAadhaar(good.aadhaar), true);
+    const typo = good.aadhaar.slice(0, 11) + String((Number(good.aadhaar[11]) + 1) % 10);
+    assert.equal(validateRegistration({ ...good, aadhaar: typo }).ok, false);
+    assert.equal(validateRegistration({ ...good, aadhaar: "012345678901" }).ok, false); // can't start with 0/1
+    assert.equal(validateRegistration({ ...good, email: "" }).ok, false);
+    assert.equal(validateRegistration({ ...good, email: "ravi@gmail" }).ok, false);
+    const r = validateRegistration(good);
+    assert.equal(r.ok && r.value.email, "ravi@example.com");
   });
 
 });
@@ -172,7 +185,7 @@ describe("API (demo store)", () => {
 
       // A 2026 player can register again in 2027 with the same phone/Aadhaar.
       const p2026 = (await store.listPlayers(2026))[0];
-      const form = { name: "Ravi Kumar", village: "Devanahalli", age: 24, phone: p2026.phone, aadhaar: p2026.aadhaar, jersey_size: "L", role: "Bowler", photo: PHOTO };
+      const form = { name: "Ravi Kumar", village: "Devanahalli", age: 24, phone: p2026.phone, aadhaar: p2026.aadhaar, email: "ravi@example.com", jersey_size: "L", role: "Bowler", photo: PHOTO };
       const reg = await call("/api/register", { method: "POST", json: form });
       assert.equal(reg.status, 200, JSON.stringify(reg.body));
       assert.equal(reg.body.mode, "razorpay");
@@ -202,6 +215,18 @@ describe("API (demo store)", () => {
       const status = (await call("/api/admin/status", { token })).body;
       assert.equal(status.counts.paid, 2);
       assert.equal(status.collected, 300);
+
+      // Rush for the last place: one payment in progress holds it, a second player is turned
+      // away instead of paying for a place that doesn't exist; the first can still retry.
+      assert.equal((await call("/api/admin/settings?season=2027", { method: "PUT", token, json: { max_players: 3, contact_phone: "9000012345" } })).status, 200);
+      assert.equal((await call("/api/config")).body.settings.contact_phone, "9000012345"); // contact fields save on older seasons too
+      const a = { ...form, name: "Last Place A", phone: "9000000011", aadhaar: withAadhaarCheckDigit("90000000001") };
+      const b = { ...form, name: "Last Place B", phone: "9000000012", aadhaar: withAadhaarCheckDigit("90000000002") };
+      assert.equal((await call("/api/register", { method: "POST", json: a })).status, 200);
+      const blocked = await call("/api/register", { method: "POST", json: b });
+      assert.equal(blocked.status, 409);
+      assert.match(blocked.body.error, /being paid for/);
+      assert.equal((await call("/api/register", { method: "POST", json: a })).status, 200);
     } finally {
       globalThis.fetch = realFetch;
       delete process.env.RAZORPAY_KEY_ID;
@@ -217,10 +242,13 @@ describe("API (demo store)", () => {
       // Simulate an order the server created (the real one needs Razorpay's API).
       const season = (await call("/api/config")).body.currentSeason;
       const player = await store.insertPlayer({
-        season, player_code: null, name: "Online Payer", age: 21, village: "X", phone: "9123412341", aadhaar: "432143214321",
+        season, player_code: null, name: "Online Payer", age: 21, village: "X", phone: "9123412341", aadhaar: "432143214321", email: "payer@example.com",
         jersey_size: "M", role: "Batsman", photo_url: "", payment_status: "pending_payment", razorpay_order_id: "order_TEST1",
         razorpay_payment_id: null, payment_method: "razorpay", amount_paid: null, paid_at: null,
       });
+
+      const sent: Mail[] = [];
+      captureEmailsForTests((m) => sent.push(m));
 
       const bad = await call("/api/payments/verify", { method: "POST", json: { orderId: "order_TEST1", paymentId: "pay_1", signature: "x" } });
       assert.equal(bad.status, 400);
@@ -237,7 +265,20 @@ describe("API (demo store)", () => {
       const res = await fetch(base + "/api/payments/webhook", { method: "POST", headers: { "Content-Type": "application/json", "x-razorpay-signature": sig }, body: payload });
       assert.equal(res.status, 200);
       assert.equal((await store.getPlayer(player.id))!.player_code, code);
+
+      // Exactly one confirmation email, even though verify and the webhook both confirmed it.
+      await new Promise((r) => setTimeout(r, 50));
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].to, "payer@example.com");
+      assert.match(sent[0].subject, new RegExp(`Player #${code}`));
+      assert.match(sent[0].html, /order_TEST1/);
+      assert.ok(!sent[0].html.includes("432143214321"), "Aadhaar must not be emailed");
+
+      // Email stays private.
+      const pub = (await call(`/api/players?season=${season}`)).body;
+      assert.ok(pub.every((p: any) => p.email === undefined));
     } finally {
+      captureEmailsForTests(null);
       delete process.env.RAZORPAY_KEY_ID;
       delete process.env.RAZORPAY_KEY_SECRET;
       delete process.env.RAZORPAY_WEBHOOK_SECRET;

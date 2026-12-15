@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Match, Owner, Player, Team, TournamentSettings } from "../shared/types.js";
+import { withAadhaarCheckDigit } from "../shared/aadhaar.js";
 import { MATCHES_2026, SETTINGS_2026, TEAMS_2026 } from "../shared/season2026.js";
 
 export interface SeasonRow {
@@ -29,6 +30,8 @@ export interface Store {
   findPlayerByReference(reference: string): Promise<Player | null>;
   /** Registrations in a season that still hold a phone/Aadhaar (not rejected or failed). */
   findActiveByIdentity(season: number, phone: string, aadhaar: string): Promise<Player[]>;
+  /** False until supabase/migrations/003_player_email.sql has been run. */
+  hasEmailColumn(): Promise<boolean>;
   insertPlayer(p: NewPlayer): Promise<Player>;
   updatePlayer(id: number, patch: Partial<Player>): Promise<Player | null>;
   /** Mark paid only if not already paid. Returns null if it was already paid. */
@@ -160,6 +163,27 @@ export class SupabaseStore implements Store {
   kind = "supabase" as const;
   private db: SupabaseClient;
   private bucketReady = false;
+  private emailColumn: boolean | null = null;
+
+  /** Detected once: older databases don't have players.email until migration 003 runs. */
+  async hasEmailColumn() {
+    if (this.emailColumn === null) {
+      const { error } = await this.db.from("players").select("email").limit(1);
+      if (error && error.code !== "42703" && !/email/.test(error.message)) fail(error); // a real outage, not a missing column
+      this.emailColumn = !error;
+    }
+    return this.emailColumn;
+  }
+
+  private async cols() {
+    return (await this.hasEmailColumn()) ? `${PLAYER_COLUMNS}, email` : PLAYER_COLUMNS;
+  }
+
+  private async withoutMissing<T extends Record<string, any>>(row: T): Promise<T> {
+    if (await this.hasEmailColumn()) return row;
+    const { email: _e, ...rest } = row as any;
+    return rest as T;
+  }
 
   constructor(url: string, serviceKey: string) {
     this.db = createClient(url, serviceKey, { auth: { persistSession: false } });
@@ -175,6 +199,8 @@ export class SupabaseStore implements Store {
     if (seasons.error) return { ok: false, message: "Run supabase/migrations/002_seasons.sql (seasons table missing)." };
     const players = await this.db.from("players").select("season, payment_method").limit(1);
     if (players.error) return { ok: false, message: "Run supabase/migrations/002_seasons.sql (players.season missing)." };
+    this.emailColumn = null;
+    if (!(await this.hasEmailColumn())) return { ok: false, message: "Run supabase/migrations/003_player_email.sql so player emails are saved." };
     return { ok: true, message: "Schema up to date" };
   }
 
@@ -197,19 +223,19 @@ export class SupabaseStore implements Store {
   }
 
   async listPlayers(season: number) {
-    const { data, error } = await this.db.from("players").select(PLAYER_COLUMNS).eq("season", season).order("created_at", { ascending: true });
+    const { data, error } = await this.db.from("players").select(await this.cols()).eq("season", season).order("created_at", { ascending: true });
     if (error) fail(error);
     return (data || []) as unknown as Player[];
   }
 
   async getPlayer(id: number) {
-    const { data, error } = await this.db.from("players").select(PLAYER_COLUMNS).eq("id", id).maybeSingle();
+    const { data, error } = await this.db.from("players").select(await this.cols()).eq("id", id).maybeSingle();
     if (error) fail(error);
     return (data as unknown as Player) || null;
   }
 
   async findPlayerByReference(reference: string) {
-    const { data, error } = await this.db.from("players").select(PLAYER_COLUMNS).eq("razorpay_order_id", reference).maybeSingle();
+    const { data, error } = await this.db.from("players").select(await this.cols()).eq("razorpay_order_id", reference).maybeSingle();
     if (error) fail(error);
     return (data as unknown as Player) || null;
   }
@@ -218,7 +244,7 @@ export class SupabaseStore implements Store {
     // phone and aadhaar are validated as digits-only before reaching here.
     const { data, error } = await this.db
       .from("players")
-      .select(PLAYER_COLUMNS)
+      .select(await this.cols())
       .eq("season", season)
       .not("payment_status", "in", "(rejected,failed)")
       .or(`phone.eq.${phone},aadhaar.eq.${aadhaar}`);
@@ -228,14 +254,14 @@ export class SupabaseStore implements Store {
 
 
   async insertPlayer(p: NewPlayer) {
-    const { data, error } = await this.db.from("players").insert(p).select(PLAYER_COLUMNS).single();
+    const { data, error } = await this.db.from("players").insert(await this.withoutMissing(p)).select(await this.cols()).single();
     if (error) fail(error);
     return data as unknown as Player;
   }
 
   async updatePlayer(id: number, patch: Partial<Player>) {
     const { id: _i, created_at: _c, ...rest } = patch as any;
-    const { data, error } = await this.db.from("players").update(rest).eq("id", id).select(PLAYER_COLUMNS);
+    const { data, error } = await this.db.from("players").update(await this.withoutMissing(rest)).eq("id", id).select(await this.cols());
     if (error) fail(error);
     return ((data || [])[0] as unknown as Player) || null;
   }
@@ -246,7 +272,7 @@ export class SupabaseStore implements Store {
       .update(patch)
       .eq("id", id)
       .neq("payment_status", "paid")
-      .select(PLAYER_COLUMNS);
+      .select(await this.cols());
     if (error) fail(error);
     return ((data || [])[0] as unknown as Player) || null;
   }
@@ -348,6 +374,8 @@ export class MemoryStore implements Store {
   private matches: Match[] = [];
   private nextId = 1;
 
+  async hasEmailColumn() { return true; }
+
   constructor(seed = true) {
     if (!seed) return;
     this.seasons.push({ year: 2026, settings: structuredClone(SETTINGS_2026), is_current: true });
@@ -361,7 +389,7 @@ export class MemoryStore implements Store {
       const id = this.nextId++;
       this.players.push({
         id, season: 2026, player_code: String(code).padStart(3, "0"), name: `Demo Player ${String(code).padStart(3, "0")}`,
-        age: 18 + (code % 15), village: "Managondanahalli", phone: `9${String(100000000 + code)}`, aadhaar: String(100000000000 + code),
+        age: 18 + (code % 15), village: "Managondanahalli", phone: `9${String(100000000 + code)}`, aadhaar: withAadhaarCheckDigit(String(50000000000 + code)), email: null,
         jersey_size: ["M", "L", "XL"][code % 3], role: roles[code % 4], photo_url: "", payment_status: "paid",
         razorpay_order_id: `demo_${code}`, razorpay_payment_id: null, payment_method: "upi", amount_paid: 100,
         paid_at: new Date().toISOString(), created_at: new Date(Date.UTC(2026, 6, 1) + code * 60000).toISOString(),

@@ -23,6 +23,9 @@ export function razorpayReady(env: RazorpayEnv): boolean {
   return Boolean(env.keyId && env.keySecret);
 }
 
+/** How long a started payment holds a place; the checkout window closes after the same time. */
+export const PAYMENT_HOLD_MS = 15 * 60_000;
+
 export function resolvePaymentMode(settings: TournamentSettings, env: RazorpayEnv): PaymentMode {
   return settings.registration_open && razorpayReady(env) ? "razorpay" : "closed";
 }
