@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { BadgeCheck, Camera, CheckCircle2, Clock, CreditCard, Landmark, Lock, ShieldCheck, Shirt, Smartphone, Trophy, Wallet } from "lucide-react";
+import { isValidAadhaar } from "../../shared/aadhaar";
 import { JERSEY_SIZES, PLAYER_ROLES, type PublicConfig } from "../../shared/types";
 import { Alert, Button, Card, Input, LinkButton, PageHeader, Select, Toggle } from "../components/ui";
 import { ApiError, api } from "../lib/api";
@@ -10,22 +11,41 @@ import { href } from "../lib/router";
 import { openCheckout } from "../lib/razorpay";
 
 interface Form {
-  name: string; village: string; age: string; phone: string; aadhaar: string;
+  name: string; village: string; age: string; phone: string; aadhaar: string; email: string;
   jersey_size: string; role: string; photo: string; consent: boolean;
 }
 
-const EMPTY: Form = { name: "", village: "", age: "", phone: "", aadhaar: "", jersey_size: "", role: "", photo: "", consent: false };
+const EMPTY: Form = { name: "", village: "", age: "", phone: "", aadhaar: "", email: "", jersey_size: "", role: "", photo: "", consent: false };
 
 type Done = { reference: string; code: string | null; status: "paid" | "pending_payment" };
+type Errors = Partial<Record<keyof Form, string>>;
+
+/** Same rules as the server (server/validation.ts), checked up front so every problem shows at once. */
+function validate(f: Form): Errors {
+  const e: Errors = {};
+  if (f.name.trim().length < 2) e.name = "Enter the player's full name.";
+  if (f.village.trim().length < 2) e.village = "Enter the player's village.";
+  if (!/^[6-9]\d{9}$/.test(f.phone)) e.phone = "Enter a valid 10-digit mobile number.";
+  if (!/^\d{12}$/.test(f.aadhaar)) e.aadhaar = "Aadhaar number must be exactly 12 digits.";
+  else if (!isValidAadhaar(f.aadhaar)) e.aadhaar = "This Aadhaar number isn't valid. Please check it against the card.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = "Enter a valid email address.";
+  const age = Number(f.age);
+  if (!Number.isInteger(age) || age < 8 || age > 70) e.age = "Enter a valid age (8–70).";
+  if (!f.jersey_size) e.jersey_size = "Choose a size.";
+  if (!f.role) e.role = "Choose a role.";
+  if (!f.photo) e.photo = "Add a clear photo of the player.";
+  if (!f.consent) e.consent = "Please tick to confirm your details.";
+  return e;
+}
 
 function Step({ n, title, kn, children }: { n: number; title: string; kn: string; children: ReactNode }) {
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-line bg-navy-50/60 px-5 py-3 sm:px-6">
-        <span className="font-display flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-black text-white">{n}</span>
+    <Card className="shadow-print-sm overflow-hidden !border-2 !border-ink">
+      <div className="flex items-center gap-3 border-b-2 border-ink bg-sun-400 px-5 py-3 sm:px-6">
+        <span className="font-poster flex size-9 items-center justify-center rounded-full border-2 border-ink bg-[#fffdf8] text-xl text-brand-600">{n}</span>
         <div>
-          <h2 className="font-display text-base font-extrabold text-ink">{title}</h2>
-          <p className="font-kn text-xs text-brand-600">{kn}</p>
+          <h2 className="font-poster text-xl leading-none uppercase text-ink">{title}</h2>
+          <p className="font-kn text-xs font-bold text-brand-700">{kn}</p>
         </div>
       </div>
       <div className="p-5 sm:p-6">{children}</div>
@@ -38,22 +58,26 @@ export function RegisterPage() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [error, setError] = useState("");
   const [photoError, setPhotoError] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
 
   if (!config) return null;
   const s = config.settings;
   const isCurrent = config.season === config.currentSeason;
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
+  };
 
   if (!isCurrent || config.payment.mode !== "razorpay") {
     const soon = isCurrent && config.payment.closedReason === "payments_not_ready";
     return (
       <div className="mx-auto max-w-xl">
         <PageHeader width="max-w-xl" title="Player registration" kn="ಆಟಗಾರರ ನೋಂದಣಿ" />
-        <Card className="p-8 text-center">
-          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">{soon ? <Clock className="size-6" /> : <Lock className="size-6" />}</div>
-          <p className="font-display text-xl font-extrabold text-ink">{soon ? "Registration opens soon" : "Registration is closed"}</p>
+        <Card className="shadow-print !border-2 !border-ink p-8 text-center">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border-2 border-ink bg-sun-400 text-ink">{soon ? <Clock className="size-6" /> : <Lock className="size-6" />}</div>
+          <p className="font-poster text-3xl uppercase text-ink">{soon ? "Registration opens soon" : "Registration is closed"}</p>
           <p className="mt-2 text-sm text-muted">
             {soon
               ? `Online registration with payment for ${s.name_en} ${config.currentSeason} is being set up. Please check back shortly.`
@@ -82,11 +106,21 @@ export function RegisterPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!form.photo) { setError("Please add a photo of the player."); return; }
-    if (!form.consent) { setError("Please confirm the declaration before paying."); return; }
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setError(`Please fix ${Object.keys(found).length === 1 ? "the highlighted field" : `the ${Object.keys(found).length} highlighted fields`} above.`);
+      // Bring the first problem into view (the form is long on phones).
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid=true]");
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus({ preventScroll: true });
+      });
+      return;
+    }
     setBusy(true);
     try {
-      const result = await api.register({ ...form, age: Number(form.age) });
+      const result = await api.register({ ...form, email: form.email.trim(), age: Number(form.age) });
       try {
         const paid = await openCheckout({ ...result, logo: s.logo_url });
         const status = await api.verifyPayment(paid);
@@ -122,17 +156,18 @@ export function RegisterPage() {
           <form onSubmit={submit} className="space-y-5" noValidate>
             <Step n={1} title="Player details" kn="ಆಟಗಾರರ ವಿವರ">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Full name" required value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" placeholder="As on Aadhaar" />
-                <Input label="Village" required value={form.village} onChange={(e) => set("village", e.target.value)} placeholder="e.g. Managondanahalli" />
-                <Input label="Mobile number" required inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} autoComplete="tel-national" placeholder="10-digit number" hint="Used only by the organisers to contact you." />
-                <Input label="Aadhaar number" required inputMode="numeric" maxLength={12} value={form.aadhaar} onChange={(e) => set("aadhaar", e.target.value.replace(/\D/g, ""))} placeholder="12 digits" hint="Checked once to prevent duplicate entries. Never shown publicly." />
-                <Input label="Age" required inputMode="numeric" maxLength={2} value={form.age} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} />
+                <Input label="Full name" required error={errors.name} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" placeholder="As on Aadhaar" />
+                <Input label="Village" required error={errors.village} value={form.village} onChange={(e) => set("village", e.target.value)} placeholder="e.g. Managondanahalli" />
+                <Input label="Mobile number" required error={errors.phone} type="tel" inputMode="numeric" maxLength={10} value={form.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} autoComplete="tel-national" placeholder="10-digit number" hint="Used only by the organisers to contact you." />
+                <Input label="Aadhaar number" required error={errors.aadhaar} inputMode="numeric" maxLength={12} value={form.aadhaar} onChange={(e) => set("aadhaar", e.target.value.replace(/\D/g, ""))} placeholder="12 digits" hint="Checked once to prevent duplicate entries. Never shown publicly." />
+                <Input label="Email" required error={errors.email} type="email" inputMode="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@gmail.com" hint="Your confirmation and player number are emailed here." />
+                <Input label="Age" required error={errors.age} inputMode="numeric" maxLength={2} value={form.age} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} />
                 <div className="grid grid-cols-2 gap-4">
-                  <Select label="Jersey size" required value={form.jersey_size} onChange={(e) => set("jersey_size", e.target.value)}>
+                  <Select label="Jersey size" required error={errors.jersey_size} value={form.jersey_size} onChange={(e) => set("jersey_size", e.target.value)}>
                     <option value="">Select</option>
                     {JERSEY_SIZES.map((j) => <option key={j}>{j}</option>)}
                   </Select>
-                  <Select label="Playing role" required value={form.role} onChange={(e) => set("role", e.target.value)}>
+                  <Select label="Playing role" required error={errors.role} value={form.role} onChange={(e) => set("role", e.target.value)}>
                     <option value="">Select</option>
                     {PLAYER_ROLES.map((r) => <option key={r}>{r}</option>)}
                   </Select>
@@ -145,7 +180,7 @@ export function RegisterPage() {
                 {form.photo ? (
                   <img src={form.photo} alt="Player photo preview" className="size-28 rounded-2xl border-4 border-white object-cover shadow-md ring-2 ring-brand-600" />
                 ) : (
-                  <div className="flex size-28 items-center justify-center rounded-2xl border-2 border-dashed border-navy-100 bg-navy-50 text-subtle"><Camera className="size-8" aria-hidden /></div>
+                  <div data-invalid={errors.photo ? true : undefined} tabIndex={-1} className={`flex size-28 items-center justify-center rounded-2xl border-2 border-dashed bg-navy-50 text-subtle ${errors.photo ? "border-danger" : "border-navy-100"}`}><Camera className="size-8" aria-hidden /></div>
                 )}
                 <div>
                   <p className="mb-3 text-sm text-muted">A clear, front-facing photo. It appears on your player card and team sheet.</p>
@@ -153,7 +188,7 @@ export function RegisterPage() {
                     <Camera className="size-4" aria-hidden /> {form.photo ? "Change photo" : "Take or choose photo"}
                     <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
                   </label>
-                  {photoError && <p className="mt-1.5 text-xs text-danger">{photoError}</p>}
+                  {(photoError || errors.photo) && <p className="mt-1.5 text-xs text-danger">{photoError || errors.photo}</p>}
                 </div>
               </div>
             </Step>
@@ -169,13 +204,19 @@ export function RegisterPage() {
                 </div>
                 <p className="mt-3 text-xs text-muted">Your player number is given automatically as soon as the payment succeeds. No screenshots or manual checks needed.</p>
               </div>
-              <div className="mt-4">
+              <div className="mt-4" data-invalid={errors.consent ? true : undefined} tabIndex={-1}>
                 <Toggle
                   checked={form.consent}
                   onChange={(v) => set("consent", v)}
                   label="I confirm these details are correct"
                   hint="My phone and Aadhaar number are used only by the organisers to verify my registration for this tournament. The entry fee is not refundable once my place is confirmed."
                 />
+                <p className="mt-1.5 pl-7 text-xs text-muted">
+                  By paying you agree to the <a href={href("terms")} target="_blank" rel="noopener" className="font-semibold text-ink underline underline-offset-2">terms</a>,{" "}
+                  <a href={href("refunds")} target="_blank" rel="noopener" className="font-semibold text-ink underline underline-offset-2">refund policy</a> and{" "}
+                  <a href={href("privacy")} target="_blank" rel="noopener" className="font-semibold text-ink underline underline-offset-2">privacy policy</a>.
+                </p>
+                {errors.consent && <p className="mt-1.5 pl-7 text-xs text-danger">{errors.consent}</p>}
               </div>
             </Step>
 
@@ -190,10 +231,10 @@ export function RegisterPage() {
           </form>
 
           <aside className="lg:sticky lg:top-24">
-            <div className="overflow-hidden rounded-3xl border border-line bg-white">
+            <div className="ticket overflow-hidden">
               <div className="p-5">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Entry fee</p>
-                <p className="font-display mt-1 text-4xl font-black">{rupees(config.payment.fee)}</p>
+                <p className="font-poster mt-1 text-6xl text-ink">{rupees(config.payment.fee)}</p>
                 <p className="mt-1 text-sm text-muted">per player · {s.name_en} {config.season}</p>
               </div>
               <div className="border-t border-line px-5 py-4">

@@ -8,8 +8,8 @@ type Variant = "primary" | "gold" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50",
-  gold: "bg-ink text-white hover:bg-navy-800 disabled:bg-ink/50",
-  secondary: "bg-white text-ink border border-line hover:border-ink/30 hover:bg-soft disabled:text-subtle",
+  gold: "bg-ink text-sun-400 hover:bg-ink-soft disabled:bg-ink/50",
+  secondary: "bg-white text-ink border-2 border-ink hover:bg-sun-100 disabled:text-subtle",
   ghost: "text-ink hover:bg-soft",
   danger: "bg-white text-danger border border-danger/30 hover:bg-danger-bg",
 };
@@ -47,32 +47,35 @@ export function LinkButton({
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-line bg-[#fffdf8] shadow-[0_1px_2px_rgba(28,20,16,0.05)]", className)}>{children}</div>;
 }
 
-/** Full-width title band at the top of each inner page. */
+/** Full-width poster band at the top of each inner page. */
 export function PageHeader({ title, kn, description, actions, eyebrow, width = "max-w-6xl" }: { title: string; kn?: string; description?: ReactNode; actions?: ReactNode; eyebrow?: string; width?: string }) {
   return (
-    <div className="bleed bg-hero -mt-8 mb-10 border-b border-line">
-      <div className={cx("mx-auto flex flex-col gap-4 px-4 py-10", width, "sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:py-14")}>
-        <div>
-          {eyebrow !== "" && <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">{eyebrow || "Official tournament website"}</p>}
-          <h1 className="font-display mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">{title}</h1>
-          {kn && <p className="font-kn mt-1 text-base font-semibold text-subtle">{kn}</p>}
-          {description && <p className="mt-4 max-w-2xl text-base text-muted">{description}</p>}
+    <div className="bleed -mt-8 mb-8 sm:mb-10">
+      <div className="bg-poster border-b-2 border-ink">
+        <div className={cx("mx-auto flex flex-col gap-4 px-4 pt-7 pb-8", width, "sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:pt-10 sm:pb-12")}>
+          <div className="rise">
+            {eyebrow && <p className="stamp mb-5 text-[11px] text-brand-600">{eyebrow}</p>}
+            {kn && <p className="font-kn text-base font-extrabold text-brand-600 sm:text-lg">{kn}</p>}
+            <h1 className="font-poster text-5xl leading-[0.95] uppercase text-ink sm:text-7xl">{title}</h1>
+            {description && <p className="mt-3 max-w-2xl text-sm font-medium text-ink-soft sm:text-base">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
+      <div className="seam" aria-hidden />
     </div>
   );
 }
 
 export function SectionTitle({ children, action, kn, light }: { children: ReactNode; action?: ReactNode; kn?: string; light?: boolean }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-3">
-      <div>
-        {kn && <p className={cx("font-kn text-sm font-semibold", light ? "text-sun-400" : "text-brand-600")}>{kn}</p>}
-        <h2 className={cx("font-display text-2xl font-extrabold tracking-tight sm:text-3xl", light ? "text-white" : "text-ink")}>{children}</h2>
+    <div className="mb-5 flex items-end justify-between gap-3 sm:mb-6">
+      <div className="min-w-0">
+        {kn && <p className={cx("font-kn text-sm font-extrabold", light ? "text-sun-400" : "text-brand-600")}>{kn}</p>}
+        <h2 className={cx("font-poster text-3xl leading-none uppercase sm:text-5xl", light ? "text-white" : "text-ink")}>{children}</h2>
       </div>
       {action}
     </div>
@@ -81,7 +84,7 @@ export function SectionTitle({ children, action, kn, light }: { children: ReactN
 
 type Tone = "neutral" | "success" | "warn" | "danger" | "gold" | "navy";
 const TONES: Record<Tone, string> = {
-  neutral: "bg-navy-50 text-muted",
+  neutral: "bg-paper-deep text-ink-soft",
   success: "bg-success-bg text-success",
   warn: "bg-warn-bg text-warn",
   danger: "bg-danger-bg text-danger",
@@ -127,16 +130,16 @@ export function Input({ label, hint, error, ...rest }: InputHTMLAttributes<HTMLI
   const id = useId();
   return (
     <FieldShell label={label} hint={hint} error={error} id={id} required={rest.required}>
-      <input id={id} {...rest} className={cx(inputCls, rest.className)} />
+      <input id={id} aria-invalid={error ? true : undefined} {...rest} className={cx(inputCls, error && "border-danger", rest.className)} />
     </FieldShell>
   );
 }
 
-export function Select({ label, hint, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
+export function Select({ label, hint, error, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode; error?: string }) {
   const id = useId();
   return (
-    <FieldShell label={label} hint={hint} id={id} required={rest.required}>
-      <select id={id} {...rest} className={cx(inputCls, "pr-8", rest.className)}>{children}</select>
+    <FieldShell label={label} hint={hint} error={error} id={id} required={rest.required}>
+      <select id={id} aria-invalid={error ? true : undefined} {...rest} className={cx(inputCls, "pr-8", error && "border-danger", rest.className)}>{children}</select>
     </FieldShell>
   );
 }
@@ -203,17 +206,26 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   );
 }
 
-export function Stat({ label, value, kn, icon }: { label: string; value: ReactNode; kn?: string; icon?: ReactNode }) {
+const STAT_TONES = {
+  white: { box: "border border-line bg-[#fffdf8] text-ink", icon: "bg-brand-50 text-brand-600", label: "text-subtle" },
+  red: { box: "bg-brand-600 text-white", icon: "bg-white/15 text-white", label: "text-white/80" },
+  navy: { box: "bg-board text-white", icon: "bg-white/10 text-sun-400", label: "text-white/70" },
+  gold: { box: "bg-gold-gradient text-ink", icon: "bg-white/40 text-ink", label: "text-ink/70" },
+  ink: { box: "bg-ink text-white", icon: "bg-white/10 text-white", label: "text-white/70" },
+};
+
+export function Stat({ label, value, kn, icon, tone = "white" }: { label: string; value: ReactNode; kn?: string; icon?: ReactNode; tone?: keyof typeof STAT_TONES }) {
+  const t = STAT_TONES[tone];
   return (
-    <div className="rounded-2xl border border-line bg-white px-5 py-5">
+    <div className={cx("relative overflow-hidden rounded-2xl px-5 py-5 shadow-[0_18px_40px_-24px_rgba(7,18,38,0.55)]", t.box)}>
       <div className="flex items-center gap-3">
-        {icon && <span className="rounded-xl bg-brand-50 p-2 text-brand-600 [&>svg]:size-5" aria-hidden>{icon}</span>}
+        {icon && <span className={cx("rounded-xl p-2 [&>svg]:size-5", t.icon)} aria-hidden>{icon}</span>}
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-subtle">{label}</p>
-          {kn && <p className="font-kn text-xs text-subtle">{kn}</p>}
+          <p className={cx("text-xs font-bold uppercase tracking-wider", t.label)}>{label}</p>
+          {kn && <p className={cx("font-kn text-xs", t.label)}>{kn}</p>}
         </div>
       </div>
-      <p className="font-display mt-3 text-3xl font-extrabold text-ink sm:text-4xl">{value}</p>
+      <p className="font-display mt-3 text-3xl font-black sm:text-4xl">{value}</p>
     </div>
   );
 }

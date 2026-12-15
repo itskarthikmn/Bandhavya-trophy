@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
-/* Bandhavya Trophy — bright & clean: white pages, ink text, Karnataka red accent, trophy gold for awards. */
+/*
+ * Bandhavya Trophy — "village cricket festival poster".
+ * Cream paper, Karnataka yellow and red, warm ink-black type, a condensed poster face,
+ * cricket-ball stitching, ticket stubs, a green ground scoreboard and team pennants.
+ */
 @theme {
   --font-sans: "Inter", "Noto Sans Kannada", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-kn: "Noto Sans Kannada", "Inter", system-ui, sans-serif;
   --font-display: "Poppins", "Noto Sans Kannada", "Inter", system-ui, sans-serif;
+  --font-poster: "Anton", "Noto Sans Kannada", "Impact", "Arial Narrow", sans-serif;
 
+  /* Kept for the admin panel and shared components. */
   --color-navy-950: #071226;
   --color-navy-900: #0b1f3a;
   --color-navy-800: #13294b;
@@ -20,26 +26,38 @@
   --color-gold-100: #f7edd5;
   --color-gold-50: #fcf8ee;
 
-  --color-brand-800: #8a0c20;
-  --color-brand-700: #a80d26;
-  --color-brand-600: #d0112b;
-  --color-brand-500: #e5283f;
-  --color-brand-100: #fde0e4;
-  --color-brand-50: #fff1f3;
-  --color-sun-400: #ffc928;
-  --color-sun-100: #fff4cc;
+  /* Karnataka red */
+  --color-brand-800: #8e0e12;
+  --color-brand-700: #b0121a;
+  --color-brand-600: #d7141a;
+  --color-brand-500: #e8333a;
+  --color-brand-100: #fde0df;
+  --color-brand-50: #fff1f0;
+  /* Karnataka yellow */
+  --color-sun-500: #f5b800;
+  --color-sun-400: #ffcc1a;
+  --color-sun-200: #ffe58a;
+  --color-sun-100: #fff4c7;
 
-  --color-ink: #0f172a;
-  --color-muted: #475467;
-  --color-subtle: #667085;
-  --color-line: #e4e7ec;
-  --color-canvas: #ffffff;
-  --color-soft: #f5f6f8;
+  /* Paper, ink, pitch */
+  --color-paper: #fbf4e6;
+  --color-paper-deep: #f3e7cf;
+  --color-ink: #1c1410;
+  --color-ink-soft: #3a2e26;
+  --color-board: #1d4a33;
+  --color-board-deep: #143826;
+  --color-pitch: #2f7a4a;
 
-  --color-success: #157f3c;
-  --color-success-bg: #e8f5ec;
-  --color-warn: #b54708;
-  --color-warn-bg: #fef3e2;
+  --color-muted: #5b4d42;
+  --color-subtle: #7d6e62;
+  --color-line: #e6d9c2;
+  --color-canvas: #fbf4e6;
+  --color-soft: #f6eddb;
+
+  --color-success: #1f7a3f;
+  --color-success-bg: #e5f3e8;
+  --color-warn: #a24a07;
+  --color-warn-bg: #fdeed9;
   --color-danger: #b42318;
   --color-danger-bg: #fdecea;
 }
@@ -50,14 +68,23 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Cream paper with a faint print grain. */
+  background-color: var(--color-paper);
+  background-image: radial-gradient(rgba(28, 20, 16, 0.045) 1px, transparent 1px);
+  background-size: 5px 5px;
 }
 
 .font-kn {
   font-family: var(--font-kn);
+}
+
+.font-poster {
+  font-family: var(--font-poster);
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 #root {
@@ -70,34 +97,183 @@ body {
   margin-right: calc(50% - 50vw);
 }
 
-/* Light page band used for page headers and the home hero. */
-.bg-hero {
-  background-color: #ffffff;
-  background-image: radial-gradient(ellipse 55% 90% at 100% 0%, rgba(208, 17, 43, 0.07), transparent 65%),
-    radial-gradient(ellipse 40% 70% at 0% 100%, rgba(255, 201, 40, 0.12), transparent 70%);
+/* ---- Poster bands ------------------------------------------------------- */
+
+/* Karnataka-yellow poster with halftone dots fading in from the corner. */
+.bg-poster {
+  background-color: var(--color-sun-400);
+  background-image: radial-gradient(circle at 100% 0%, rgba(215, 20, 26, 0.16) 0, transparent 45%),
+    radial-gradient(rgba(28, 20, 16, 0.12) 1.4px, transparent 1.6px);
+  background-size: auto, 12px 12px;
 }
 
-.text-gold-gradient {
-  background: linear-gradient(180deg, #f6d47a 0%, #dcb354 45%, #a87a1f 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+/* Red band with a faint sunburst. */
+.bg-redband {
+  background-color: var(--color-brand-600);
+  background-image: repeating-conic-gradient(from 0deg at 50% 120%, rgba(255, 255, 255, 0.05) 0deg 6deg, transparent 6deg 12deg);
+  color: #fff;
+}
+
+/* Ink band (footer, champion panels). */
+.bg-inkband {
+  background-color: var(--color-ink);
+  background-image: radial-gradient(rgba(255, 204, 26, 0.07) 1px, transparent 1px);
+  background-size: 6px 6px;
+  color: #fff;
+}
+
+/* Light page band kept for small cards (registration success). */
+.bg-hero {
+  background-color: var(--color-sun-100);
+}
+
+/* ---- Cricket-ball stitching -------------------------------------------- */
+
+/* Two rows of red stitches, like the seam of a ball. Use on a block with a height. */
+.seam {
+  height: 14px;
+  background-image: repeating-linear-gradient(115deg, var(--color-brand-600) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(65deg, var(--color-brand-600) 0 3px, transparent 3px 11px);
+  background-size: 100% 6px, 100% 6px;
+  background-position: 0 0, 0 8px;
+  background-repeat: repeat-x;
+}
+.seam-ink {
+  background-image: repeating-linear-gradient(115deg, var(--color-ink) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(65deg, var(--color-ink) 0 3px, transparent 3px 11px);
+}
+
+/* ---- Tickets ------------------------------------------------------------ */
+
+/* White ticket with round notches cut into the left and right edges. */
+.ticket {
+  background: #fffdf8;
+  -webkit-mask: radial-gradient(circle 11px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 11px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* Dashed tear line between ticket parts. */
+.perf-x > * + * {
+  border-left: 2px dashed var(--color-line);
+}
+.perf-y > * + * {
+  border-top: 2px dashed var(--color-line);
+}
+
+/* ---- Scoreboard --------------------------------------------------------- */
+
+.scoreboard {
+  background-color: var(--color-board);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 46px);
+  border: 8px solid #6b4a2b;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 24px 40px -20px rgba(28, 20, 16, 0.7);
+  color: #fff;
+}
+/* White hanging number plate. */
+.plate {
+  background: linear-gradient(180deg, #ffffff 0%, #ece6da 100%);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  position: relative;
+}
+.plate::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #6b4a2b;
+}
+
+/* ---- Cricket ball ------------------------------------------------------- */
+
+.ball {
+  /* Positioned by the page (absolute); the seams are drawn by the pseudo-elements. */
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ff6a5c 0%, #d7141a 42%, #8e0e12 100%);
+  box-shadow: inset -18px -24px 40px rgba(0, 0, 0, 0.28), 0 30px 60px -30px rgba(28, 20, 16, 0.6);
+}
+.ball::before,
+.ball::after {
+  content: "";
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  width: 78%;
+  border: 3px dashed rgba(255, 244, 199, 0.85);
+  border-radius: 50%;
+}
+.ball::before {
+  left: -50%;
+}
+.ball::after {
+  right: -50%;
+}
+
+/* ---- Stamps, pennants, outlines ---------------------------------------- */
+
+.stamp {
+  display: inline-block;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  padding: 2px 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  transform: rotate(-6deg);
+  box-shadow: inset 0 0 0 2px transparent;
+  mix-blend-mode: multiply;
+}
+
+/* Triangle-ended flag for team cards. */
+.pennant {
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+}
+
+/* Outlined poster numerals with an offset print shadow. */
+.text-outline {
   color: transparent;
+  -webkit-text-stroke: 2px var(--color-ink);
+  text-shadow: 6px 6px 0 var(--color-brand-600);
+}
+@media (min-width: 640px) {
+  .text-outline {
+    -webkit-text-stroke-width: 3px;
+    text-shadow: 10px 10px 0 var(--color-brand-600);
+  }
+}
+
+/* Hard offset shadow used on poster cards and buttons. */
+.shadow-print {
+  box-shadow: 5px 5px 0 var(--color-ink);
+}
+.shadow-print-sm {
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+/* Sticker frame for player photos. */
+.sticker {
+  border: 5px solid #fffdf8;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 14px 28px -16px rgba(28, 20, 16, 0.6);
 }
 
 .bg-gold-gradient {
-  background: linear-gradient(135deg, #f1cf6f 0%, #dcb354 40%, #b8862a 100%);
+  background: linear-gradient(135deg, #ffe066 0%, #ffcc1a 45%, #f5b800 100%);
 }
 
 .crest-glow {
-  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px rgba(208, 17, 43, 0.85), 0 10px 24px -8px rgba(15, 23, 42, 0.35);
-}
-
-.shadow-card {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -10px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5px var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-600);
+  outline: 3px solid var(--color-brand-600);
   outline-offset: 2px;
 }
 
@@ -106,6 +282,35 @@ body {
 }
 .no-scrollbar {
   scrollbar-width: none;
+}
+
+/* Endless news ticker: the track holds the items twice and slides by half its width. */
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker 40s linear infinite;
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

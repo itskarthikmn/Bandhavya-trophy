@@ -39,7 +39,10 @@ export async function openCheckout(opts: {
       description: opts.description,
       image: opts.logo || undefined,
       prefill: opts.prefill,
-      theme: { color: "#0b1f3a" },
+      theme: { color: "#d7141a" },
+      // Close the payment window after 15 minutes: the server holds the player's place for the
+      // same time (PAYMENT_HOLD_MS in server/payments.ts), so a place is never sold twice.
+      timeout: 900,
       handler: (r: any) => resolve({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }),
       modal: { ondismiss: () => reject(new Error("dismissed")) },
     });

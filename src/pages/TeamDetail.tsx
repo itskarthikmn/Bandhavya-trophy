@@ -58,18 +58,18 @@ export function TeamDetailPage({ name }: { name: string }) {
 
   return (
     <div className="space-y-8">
-      <section className="bleed relative -mt-8 overflow-hidden" style={{ background: bg, color: fg }}>
+      <section className="bleed relative -mt-8 overflow-hidden border-b-2 border-ink" style={{ background: bg, color: fg }}>
         <div className="relative mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6">
           <a href={href("teams", seasonQ)} className="inline-flex items-center gap-1.5 text-sm font-semibold opacity-80 hover:opacity-100">
             <ArrowLeft className="size-4" aria-hidden /> All teams
           </a>
           <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-5">
-              <span className="rounded-3xl bg-white p-3 shadow-lg"><TeamLogo name={team.name} team={team} owner={owner} size={104} /></span>
+              <span className="shadow-print shrink-0 rounded-3xl border-2 border-ink bg-white p-2 sm:p-3"><TeamLogo name={team.name} team={team} owner={owner} size={80} /></span>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.22em] opacity-80">{config.settings.name_en} {config.season}</p>
-                <h1 className="font-display mt-1 text-3xl font-black uppercase leading-tight tracking-wide sm:text-5xl">{team.name}</h1>
-                <p className="mt-2 text-sm opacity-90">{owner ? <>Owner <span className="font-semibold">{owner.name}</span> · </> : null}{filled} of {slots.length} players</p>
+                <h1 className="font-poster mt-1 text-4xl leading-[0.95] uppercase sm:text-7xl">{team.name}</h1>
+                <p className="mt-2 text-sm opacity-90">{owner ? <>Owner <span className="font-semibold">{owner.name}</span> · </> : null}{filled ? `${filled} of ${slots.length} players` : "Squad after auction"}</p>
                 {(done.length > 0 || finishLabel) && (
                   <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-wider">
                     {finishLabel && <span className="rounded-full bg-sun-400 px-3 py-1 text-ink">{finishLabel}</span>}
@@ -81,7 +81,7 @@ export function TeamDetailPage({ name }: { name: string }) {
               </div>
             </div>
             <button onClick={downloadPoster} disabled={busy}
-              className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 text-sm font-bold uppercase tracking-wide text-ink shadow-md hover:bg-soft disabled:opacity-70 sm:self-auto">
+              className="shadow-print inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl border-2 border-ink bg-sun-400 px-5 text-sm font-extrabold uppercase tracking-wide text-ink transition-transform hover:-translate-y-0.5 disabled:opacity-70 sm:self-auto">
               <Download className="size-4" /> {busy ? "Preparing…" : "Squad poster"}
             </button>
           </div>
@@ -90,7 +90,7 @@ export function TeamDetailPage({ name }: { name: string }) {
       {error && <Alert tone="warn">{error}</Alert>}
 
       <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-        <div>
+        <div className="order-2 lg:order-none">
           <SectionTitle kn="ಮಾಲೀಕರು">Owner</SectionTitle>
           {owner ? (
             <Card className="overflow-hidden text-center">

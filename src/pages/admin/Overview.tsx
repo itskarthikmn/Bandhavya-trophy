@@ -56,6 +56,10 @@ export function Overview() {
           <Check ok={status.razorpay.webhook} warn={!status.razorpay.webhook} label="Razorpay webhook"
             detail={status.razorpay.webhook ? "Webhook secret is set (confirms payments even if a player closes the page)." : "Optional but recommended with Razorpay: set RAZORPAY_WEBHOOK_SECRET."} />
           <Check ok={status.paymentMode === "razorpay"} warn label="Registration" detail={modeText} />
+          <Check ok={status.email.configured && status.email.column} warn={!status.email.configured || !status.email.column} label="Confirmation emails"
+            detail={!status.email.column ? "Run supabase/migrations/003_player_email.sql in Supabase so player emails can be saved."
+              : status.email.configured ? "Gmail is set up. Each confirmed player gets an email with their player number."
+              : "Not set. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel to email players when they're confirmed."} />
         </ul>
       </Card>
 

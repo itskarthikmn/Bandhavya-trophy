@@ -41,21 +41,21 @@ function Login({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy-900 px-4">
-      <Card className="w-full max-w-sm p-6">
+    <div className="bg-poster flex min-h-screen items-center justify-center px-4">
+      <Card className="shadow-print w-full max-w-sm !border-2 !border-ink p-6">
         <div className="mb-5 flex items-center gap-3">
-          <img src="/favicon.svg" alt="" className="size-10 rounded-lg" />
+          <img src="/favicon.svg" alt="" className="size-11 rounded-lg" />
           <div>
-            <h1 className="text-lg font-bold text-navy-900">Organiser login</h1>
+            <h1 className="font-poster text-3xl leading-none uppercase text-ink">Organiser login</h1>
             <p className="text-sm text-muted">Bandhavya Trophy admin</p>
           </div>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <Input label="Admin password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus />
           {error && <Alert>{error}</Alert>}
-          <Button type="submit" className="w-full" loading={busy}><Lock className="size-4" /> Sign in</Button>
+          <Button type="submit" variant="gold" size="lg" className="w-full" loading={busy}><Lock className="size-4" /> Sign in</Button>
         </form>
-        <a href={href("")} className="mt-4 block text-center text-sm text-muted hover:text-navy-900">Back to the website</a>
+        <a href={href("")} className="mt-4 block text-center text-sm font-semibold text-muted hover:text-ink">Back to the website</a>
       </Card>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { TournamentSettings } from "../../../shared/types";
+import { CONTACT_DEFAULTS } from "../../../shared/contact";
 import { Alert, Button, Card, Input, Modal, Select, Textarea, Toggle } from "../../components/ui";
 import { adminApi } from "../../lib/api";
 import { compressImage } from "../../lib/image";
@@ -163,6 +164,14 @@ export function SettingsAdmin() {
               {[...teamOptions, ...(s.winners[k] && !teamOptions.includes(s.winners[k]) ? [s.winners[k]] : [])].map((t) => <option key={t}>{t}</option>)}
             </Select>
           ))}
+        </Section>
+
+        <Section title="Contact details (public)">
+          <div className="sm:col-span-2"><p className="text-sm text-muted">Shown on the Contact, Terms, Refund and Privacy pages. Razorpay checks these before turning on live payments.</p></div>
+          <Input label="Organiser name" {...text("contact_name")} placeholder={CONTACT_DEFAULTS.contact_name} />
+          <Input label="Contact phone" inputMode="tel" {...text("contact_phone")} placeholder={CONTACT_DEFAULTS.contact_phone} />
+          <Input label="Contact email" type="email" {...text("contact_email")} placeholder={CONTACT_DEFAULTS.contact_email} />
+          <Input label="Address" {...text("contact_address")} placeholder={CONTACT_DEFAULTS.contact_address} />
         </Section>
 
         <Section title="Live streams & social">

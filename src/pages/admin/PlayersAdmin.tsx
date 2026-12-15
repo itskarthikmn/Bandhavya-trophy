@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Check, Download, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, Download, Mail, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { JERSEY_SIZES, PLAYER_ROLES, type PaymentStatus, type Player } from "../../../shared/types";
 import { Alert, Badge, Button, Card, EmptyState, Input, Modal, Select, cx } from "../../components/ui";
 import { Avatar } from "../../components/Media";
@@ -35,13 +35,13 @@ function matches(p: Player, f: Filter) {
 }
 
 function toCsv(rows: Player[]): string {
-  const head = ["Code", "Name", "Age", "Village", "Phone", "Aadhaar", "Role", "Jersey", "Status", "Method", "Amount", "Reference", "Payment ID / UTR", "Registered"];
+  const head = ["Code", "Name", "Age", "Village", "Phone", "Email", "Aadhaar", "Role", "Jersey", "Status", "Method", "Amount", "Reference", "Payment ID / UTR", "Registered"];
   const esc = (v: unknown) => {
     const s = String(v ?? "");
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = rows.map((p) => [
-    p.player_code ?? "", p.name, p.age, p.village, p.phone, p.aadhaar, p.role ?? "", p.jersey_size, p.payment_status,
+    p.player_code ?? "", p.name, p.age, p.village, p.phone, p.email ?? "", p.aadhaar, p.role ?? "", p.jersey_size, p.payment_status,
     p.payment_method ?? "", p.amount_paid ?? "", p.razorpay_order_id, p.razorpay_payment_id ?? "", p.created_at,
   ].map(esc).join(","));
   // BOM so Excel opens Kannada / ₹ correctly.
@@ -58,7 +58,7 @@ function download(name: string, text: string) {
 }
 
 interface FormState {
-  name: string; age: string; village: string; phone: string; aadhaar: string;
+  name: string; age: string; village: string; phone: string; email: string; aadhaar: string;
   role: string; jersey_size: string; player_code: string; photo: string;
   payment_method: string; amount_paid: string;
 }
@@ -68,7 +68,7 @@ function PlayerForm({ player, onClose }: { player: Player | null; onClose: () =>
   const isNew = !player;
   const [f, setF] = useState<FormState>(() => ({
     name: player?.name ?? "", age: String(player?.age ?? ""), village: player?.village ?? "",
-    phone: player?.phone ?? "", aadhaar: player?.aadhaar ?? "", role: player?.role ?? "Allrounder",
+    phone: player?.phone ?? "", email: player?.email ?? "", aadhaar: player?.aadhaar ?? "", role: player?.role ?? "Allrounder",
     jersey_size: player?.jersey_size ?? "M", player_code: player?.player_code ?? "", photo: "",
     payment_method: "cash", amount_paid: String(config?.settings.entry_fee ?? ""),
   }));
@@ -112,6 +112,7 @@ function PlayerForm({ player, onClose }: { player: Player | null; onClose: () =>
         <Input label="Village / town" value={f.village} onChange={set("village")} />
         <Input label="Age" type="number" min={10} max={70} value={f.age} onChange={set("age")} />
         <Input label="Mobile number" inputMode="numeric" value={f.phone} onChange={set("phone")} hint="10 digits" />
+        <Input label="Email (optional)" type="email" inputMode="email" value={f.email} onChange={set("email")} hint={isNew ? "We'll email the confirmation and player code." : "Used for the confirmation email."} />
         <Input label="Aadhaar number" inputMode="numeric" value={f.aadhaar} onChange={set("aadhaar")} hint="12 digits — kept private" />
         <Select label="Playing role" value={f.role} onChange={set("role")}>
           {PLAYER_ROLES.map((r) => <option key={r}>{r}</option>)}
@@ -155,7 +156,7 @@ export function PlayersAdmin() {
     const q = query.trim().toLowerCase();
     return players
       .filter((p) => matches(p, filter))
-      .filter((p) => !q || [p.name, p.village, p.phone, p.player_code, p.razorpay_order_id, p.razorpay_payment_id].some((v) => v?.toLowerCase().includes(q)))
+      .filter((p) => !q || [p.name, p.village, p.phone, p.email ?? undefined, p.player_code, p.razorpay_order_id, p.razorpay_payment_id].some((v) => v?.toLowerCase().includes(q)))
       .sort((a, b) => (filter === "paid"
         ? (parseInt(a.player_code || "0") - parseInt(b.player_code || "0"))
         : b.created_at.localeCompare(a.created_at)));
@@ -220,6 +221,7 @@ export function PlayersAdmin() {
                       <p className="text-sm text-muted">{[p.village, p.age && `${p.age} yrs`, p.role, `Jersey ${p.jersey_size}`].filter(Boolean).join(" · ")}</p>
                       <p className="text-xs text-subtle">
                         <a href={`tel:${p.phone}`} className="hover:text-navy-900">{p.phone}</a>
+                        {p.email && <>{" · "}<a href={`mailto:${p.email}`} className="hover:text-navy-900">{p.email}</a></>}
                         {" · "}{METHOD[p.payment_method || ""] || "—"}
                         {p.amount_paid != null && ` · ${rupees(p.amount_paid)}`}
                         {p.payment_method === "upi" && p.razorpay_payment_id && <> · UTR <span className="font-mono font-semibold text-ink">{p.razorpay_payment_id}</span></>}
@@ -237,6 +239,11 @@ export function PlayersAdmin() {
                     {p.payment_status === "awaiting_approval" && (
                       <Button size="sm" variant="danger" disabled={busyId === p.id} onClick={() => act(p, () => adminApi.reject(p.id), `${p.name} rejected.`)}>
                         <X className="size-4" /> Reject
+                      </Button>
+                    )}
+                    {p.payment_status === "paid" && p.email && (
+                      <Button size="sm" variant="ghost" disabled={busyId === p.id} onClick={() => act(p, () => adminApi.resendEmail(p.id), `Confirmation email sent to ${p.email}.`)} aria-label={`Resend confirmation email to ${p.name}`} title={`Resend email to ${p.email}`}>
+                        <Mail className="size-4" />
                       </Button>
                     )}
                     <Button size="sm" variant="secondary" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}><Pencil className="size-4" /> Edit</Button>

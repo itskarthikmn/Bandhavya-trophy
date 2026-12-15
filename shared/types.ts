@@ -31,6 +31,8 @@ export interface PublicPlayer {
 export interface Player extends PublicPlayer {
   phone: string;
   aadhaar: string;
+  /** For the confirmation email. Private, like phone and Aadhaar. Null for older registrations. */
+  email?: string | null;
   razorpay_order_id: string;
   razorpay_payment_id: string | null;
   payment_method: PaymentMethod | null;
@@ -132,6 +134,12 @@ export interface TournamentSettings {
   stream_partner: string;
   streams: LinkItem[];
   notice: string;
+
+  /** Public organiser contact for the Contact / policy pages. Missing in older seasons: see shared/contact.ts. */
+  contact_name?: string;
+  contact_phone?: string;
+  contact_email?: string;
+  contact_address?: string;
 }
 
 export interface SeasonSummary {
@@ -163,6 +171,7 @@ export interface RegistrationInput {
   village: string;
   phone: string;
   aadhaar: string;
+  email: string;
   jersey_size: string;
   role: string;
   photo: string; // data URL or https URL
@@ -192,6 +201,7 @@ export interface AdminStatus {
   database: { ok: boolean; message: string };
   schemaVersion: { ok: boolean; message: string };
   razorpay: { keys: boolean; webhook: boolean };
+  email: { configured: boolean; column: boolean };
   paymentMode: PaymentMode;
   counts: { paid: number; awaiting: number; pendingPayment: number; rejected: number };
   collected: number;
